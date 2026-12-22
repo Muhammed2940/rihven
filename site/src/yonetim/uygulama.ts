@@ -4,7 +4,7 @@ import { slugHatasi, slugOner } from '../lib/acente-giris';
 import { alan, bildir, doldur, dugme, el, hataGoster, ikon, kopyaSatiri, kopyala, logoKucult, logoSrc, onayla, pencere } from '../panel-ortak/ui';
 import { API_HAZIR } from '../config';
 import { gonderKutusu } from '../panel-ortak/gonder';
-import type { Acente, Kisi } from './uygulama-verisi';
+import type { Acente, AtanabilirPaket, Kisi, PaketHakki } from './uygulama-verisi';
 
 const rozet = (metin: string, tur: string) => el('span', { class: `yn-rozet ${tur}` }, metin);
 const bos = (mesaj: string) => el('p', { class: 'yn-bos', role: 'status' }, mesaj);
@@ -236,9 +236,52 @@ async function kisiKaldir(b: Baglam, kisi: Kisi) {
   bildir('Kişi silindi.');
 }
 
+const PAKET_AD: Record<string, string> = { umre: 'Umre Paketi', aile: 'Aile / Arkadaş Paketi', full: 'Full Umre Paketi' };
+const SURELER = [7, 30, 90, 365];
+
+function paketMetni(h: PaketHakki | null) {
+  if (!h) return 'Paket yok (ücretsiz plan)';
+  const bitti = !h.bitis || h.bitis.getTime() <= Date.now();
+  const durum = h.durum === 'pending_approval' ? 'Onay bekliyor' : bitti ? 'Süresi dolmuş' : 'Aktif';
+  const kaynak = h.kaynak === 'admin' ? ' · elle atandı' : h.kaynak === 'request' ? ' · talep' : h.kaynak ? ' · mağaza' : '';
+  return `${PAKET_AD[h.paket] ?? h.paket} · ${durum} · ${h.bitis ? h.bitis.toLocaleDateString('tr-TR') : '—'}${kaynak}`;
+}
+
+/** Süper admin: bireysel hesaba ödemesiz paket atar (uygulamadaki Kullanıcılar › Paket ata ile aynı). */
+function paketAtaFormu(b: Baglam, kisi: Kisi, mevcut: PaketHakki | null) {
+  const paket = el('select', {}, ...(['umre', 'aile', 'full'] as const).map((p) => el('option', { value: p }, PAKET_AD[p])));
+  paket.value = mevcut && ['umre', 'aile', 'full'].includes(mevcut.paket) ? mevcut.paket : 'aile';
+  const sure = el('select', {}, ...SURELER.map((g) => el('option', { value: String(g) }, `${g} gün`)));
+  sure.value = '30';
+  const form = el('form', { class: 'yn-uygulama-form' },
+    el('p', { class: 'yn-ipucu' }, 'Seçilen paket ödeme alınmadan hemen açılır (test ve elle atama). Mevcut paketin yerine geçer. Kullanıcı uygulamayı yeniden açınca özellikler (Aile Takibi, esnaf indirimi, puan, Harcamalarım) açılır.'),
+    el('p', { class: 'yn-ipucu' }, 'Şu an: ', paketMetni(mevcut)),
+    alan('Paket', paket), alan('Süre', sure));
+  form.onsubmit = (e) => e.preventDefault();
+  const dugmeler: { metin: string; tur?: 'ana' | 'ikincil' | 'tehlike'; tik?: () => unknown }[] = [];
+  if (mevcut) dugmeler.push({ metin: 'Paketi kaldır', tur: 'tehlike', tik: async () => {
+    if (!await onayla(`${kisi.ad} için paket hakkı silinecek; kullanıcı ücretsiz plana döner.`, 'Kaldır', true)) return false;
+    await b.veri.uygulama.paketKaldir(kisi, b.ben);
+    bildir('Paket kaldırıldı.');
+  } });
+  dugmeler.push({ metin: 'Paketi ata', tur: 'ana', tik: async () => {
+    await b.veri.uygulama.paketAta(kisi, paket.value as AtanabilirPaket, Number(sure.value), b.ben);
+    bildir(`${PAKET_AD[paket.value]} ${sure.value} gün için atandı.`);
+  } });
+  pencere(`Paket ata · ${kisi.ad || 'Kişi'}`, form, dugmeler);
+}
+
+function paketAtaAc(b: Baglam, kisi: Kisi) {
+  let kapat: (() => void) | undefined = undefined;
+  kapat = b.veri.uygulama.paketiDinle(kisi.id, (h) => { kapat?.(); kapat = undefined; paketAtaFormu(b, kisi, h); },
+    (e) => { kapat?.(); hataGoster(e); });
+}
+
 function kisiDetayi(b: Baglam, kisi: Kisi, acenteAdi: string) {
   const konum = el('div');
   const konumuGorebilir = b.superMi || b.ben.rol === 'yonetici';
+  const paketGorunur = kisi.bireysel && b.superMi;
+  const paketKutusu = el('div');
   const govde = el('div', {}, bilgiListesi([
     ['Kullanıcı ID', kisi.loginId],
     ['Rol', roller[kisi.rol] ?? kisi.rol],
@@ -246,8 +289,16 @@ function kisiDetayi(b: Baglam, kisi: Kisi, acenteAdi: string) {
     ['Telefon', kisi.telefon],
     ['E-posta', kisi.eposta],
     ['Kayıt durumu', `${kisi.demo ? 'Deneme' : 'Normal'}${kisi.devreDisi ? ' · Devre dışı' : ''}`],
-  ]), konumuGorebilir ? el('h4', {}, 'Uygulamadaki son konum') : null, konum);
+  ]), paketKutusu, konumuGorebilir ? el('h4', {}, 'Uygulamadaki son konum') : null, konum);
   let kapat: (() => void) | undefined;
+  let paketKapat: (() => void) | undefined;
+  if (paketGorunur) {
+    doldur(paketKutusu, bos('Paket okunuyor…'));
+    paketKapat = b.veri.uygulama.paketiDinle(kisi.id, (h) => doldur(paketKutusu,
+      bilgiListesi([['Paket', paketMetni(h)]]),
+      el('div', { class: 'yn-uygulama-islemler' }, dugme('Paket ata', () => paketAtaFormu(b, kisi, h), 'ana'))),
+    (e) => doldur(paketKutusu, hata(e)));
+  }
   if (konumuGorebilir) {
     doldur(konum, bos('Konum kaydı okunuyor…'));
     kapat = b.veri.uygulama.konumuDinle(kisi, (k) => {
@@ -258,7 +309,7 @@ function kisiDetayi(b: Baglam, kisi: Kisi, acenteAdi: string) {
       ]) : bos('Paylaşılan acente konumu bulunamadı.'));
     }, (e) => doldur(konum, hata(e)));
   }
-  pencere(kisi.ad || 'Kişi detayı', govde, [{ metin: 'Kapat' }], false, () => kapat?.());
+  pencere(kisi.ad || 'Kişi detayı', govde, [{ metin: 'Kapat' }], false, () => { kapat?.(); paketKapat?.(); });
 }
 
 function acenteDetayi(b: Baglam, a: Acente) {
@@ -445,6 +496,7 @@ export function kisiler(k: HTMLElement, b: Baglam) {
         el('td', {}, acenteAdi),
         yonetebilir ? el('td', {}, el('div', { class: 'yn-uygulama-islemler' },
           islemler && !p.devreDisi && acenteler ? dugme('Acente ata', () => atamaFormu(b, p, acenteler!)) : null,
+          b.superMi && p.bireysel && !p.devreDisi ? dugme('Paket ata', () => paketAtaAc(b, p)) : null,
           islemler && !p.bireysel ? dugme('Sil', () => kisiKaldir(b, p), 'tehlike') : null,
         )) : null,
       );

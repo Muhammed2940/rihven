@@ -3,7 +3,7 @@ import { createUserWithEmailAndPassword, deleteUser, getAuth, initializeAuth, in
 import { forceWebSockets, getDatabase, onValue, ref, remove, set } from 'firebase/database';
 import {
   addDoc, collection, deleteDoc, doc, getDocFromServer, getDocsFromServer, limit, onSnapshot, query,
-  runTransaction, serverTimestamp, setDoc, updateDoc, where, Timestamp, type Firestore, type FirestoreError,
+  runTransaction, serverTimestamp, setDoc, updateDoc, where, writeBatch, Timestamp, type Firestore, type FirestoreError,
 } from 'firebase/firestore';
 import { API_HAZIR, API_URL, FIREBASE_WEB, RTDB_URL } from '../config';
 import type { Rol } from './tipler';
@@ -56,6 +56,9 @@ export interface Acente extends AcenteAlanlari {
   id: string;
   demo: boolean;
 }
+
+export type AtanabilirPaket = 'umre' | 'aile' | 'full';
+export interface PaketHakki { paket: string; durum: string; kaynak: string; bitis: Date | null }
 
 export interface Kisi {
   id: string;
@@ -402,5 +405,45 @@ export class UygulamaVerisi {
     if (kisi.loginId) await deleteDoc(doc(this.db, 'login_ids', kisi.loginId)).catch(() => {});
     await deleteDoc(doc(this.db, 'ilk_sifreler', kisi.id)).catch(() => {});
     if (kisi.rol === 'rehber') await remove(ref(getDatabase(this.app, RTDB_URL), `guide_assignments/${kisi.id}`)).catch(() => {});
+  }
+
+  // ---------- Paket atama (süper admin, ödemesiz; test ve elle satış) ----------
+  // entitlements/{uid}: uygulamadaki PackageService.grant ile aynı biçim. Kurallar: create/update/delete yalnız süper admin.
+  // Yalnız bireysel (Google/Apple) hesaplarda işe yarar: kurallar ve uygulama hakkı acentesiz kişisel hesapta arar.
+  paketiDinle(uid: string, cb: (h: PaketHakki | null) => void, hata: (e: Error) => void) {
+    return onSnapshot(doc(this.db, 'entitlements', uid), (d) => {
+      const x = d.data();
+      if (!x) return cb(null);
+      const bitis = x.paid_until instanceof Timestamp ? x.paid_until.toDate() : null;
+      cb({ paket: metin(x.paket), durum: metin(x.status), kaynak: metin(x.source), bitis });
+    }, hata);
+  }
+
+  async paketAta(kisi: Kisi, paket: AtanabilirPaket, gun: number, ben: { uid: string; ad: string; rol: string }) {
+    if (!kisi.bireysel) throw new Error('Paket yalnız Google/Apple ile kaydolan bireysel hesaplara atanır.');
+    if (!['umre', 'aile', 'full'].includes(paket)) throw new Error('Geçersiz paket.');
+    if (!Number.isInteger(gun) || gun < 1 || gun > 366) throw new Error('Süre 1 ile 366 gün arasında olmalı.');
+    const bitis = new Date(Date.now() + gun * 86400000);
+    const b = writeBatch(this.db);
+    b.set(doc(this.db, 'entitlements', kisi.id), {
+      paket, status: 'active', paid_until: Timestamp.fromDate(bitis), source: 'admin',
+      approved_by: ben.uid, approved_at: serverTimestamp(), updated_at: serverTimestamp(),
+    });
+    b.set(doc(collection(this.db, 'audit_logs')), {
+      actor_uid: ben.uid, actor_name: ben.ad, actor_role: ben.rol, action: 'entitlement_update',
+      target_type: 'entitlement', target_id: kisi.id, target_name: kisi.ad,
+      details: { op: 'grant', paket, days: gun, paid_until: bitis.toISOString(), via: 'web' }, created_at: serverTimestamp(),
+    });
+    await b.commit();
+  }
+
+  async paketKaldir(kisi: Kisi, ben: { uid: string; ad: string; rol: string }) {
+    const b = writeBatch(this.db);
+    b.delete(doc(this.db, 'entitlements', kisi.id));
+    b.set(doc(collection(this.db, 'audit_logs')), {
+      actor_uid: ben.uid, actor_name: ben.ad, actor_role: ben.rol, action: 'entitlement_update',
+      target_type: 'entitlement', target_id: kisi.id, target_name: kisi.ad, details: { op: 'revoke', via: 'web' }, created_at: serverTimestamp(),
+    });
+    await b.commit();
   }
 }
