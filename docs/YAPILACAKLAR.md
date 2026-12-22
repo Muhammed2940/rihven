@@ -115,3 +115,5 @@ mağaza linkleri · pilot acente ekran görüntüsü izinleri.
 - [x] PHP kurulumu durduruldu: `API_HAZIR=false`; PHP uçlarında çalışma yapılmaz.
 - [x] Panel ↔ site veri akışı: bakım modu anında (Firestore'dan), içerik/paket 10 dk'da bir otomatik yayın (2026-12-12)
 - [x] Site içeriği düzenleyicisi: sayfa grupları, bölüm bölüm akordeon, okunur etiketler, yapışık kaydet çubuğu (2026-12-12)
+- [x] Yönetim > E-posta: 26 hazır şablon (TR/EN), kişi seçici, EmailJS ile panelden doğrudan gönderim, servis bağlantı alanı, aranabilir geçmiş (2026-12-22)
+- [ ] (SAHİP) Alan adı + destek e-postası alınınca EmailJS hesabı açıp Yönetim > E-posta > "Servisi bağla"

@@ -4,8 +4,8 @@ import { API_HAZIR, YAYIN_ELLE_URL } from '../config';
 import { BAKIM_HAZIR, BAKIM_SAYFALARI } from '../lib/bakim';
 import { fiyatMetni, PAKET_IDLER, PAKET_ONEK, PAKET_VARSAYILAN, type PaketId, type UcDil } from '../lib/paket';
 import type { Baglam, BolumId } from './baglam';
-import { DURUM_SINIF, epostaPenceresi, uzerimeAl } from './basvurular';
-import { DURUM_AD, LEAD_TUR_KISA, yayinBekliyor, type Eposta, type Hak, type HakEdis, type Lead, type Paket, type SatinAlma } from './tipler';
+import { DURUM_SINIF, GECERLI_EPOSTA, epostaPenceresi, kisiKaydi, uzerimeAl } from './basvurular';
+import { DURUM_AD, LEAD_TUR_KISA, epostaServisiHazir, yayinBekliyor, type Eposta, type EpostaServisi, type Hak, type HakEdis, type Lead, type Paket, type SatinAlma } from './tipler';
 import { alan, bildir, bos, boyutla, csvIndir, doldur, dugme, el, hataGoster, hataKutu, ikon, iskelet, kart, onayla, onceYaz, para, pencere, rozet, sayiYaz, tarihKisa, tarihSaat, yukleniyor } from '../panel-ortak/ui';
 
 type Git = (b: BolumId, ek?: string) => void;
@@ -727,43 +727,317 @@ const EPOSTA_DURUM: Record<Eposta['durum'], [string, string]> = {
   bekliyor: ['Kuyrukta', 'yn-r-yeni'],
   gonderiliyor: ['Gönderiliyor', 'yn-r-bilgi'],
   gonderildi: ['Gönderildi', 'yn-r-iyi'],
-  hata: ['Hata', 'yn-r-kotu'],
+  hata: ['Gönderilemedi', 'yn-r-kotu'],
 };
+/** Bu kadar dakikadır "gönderiliyor"da kalan kayıt yarım kalmış sayılır (sekme kapandı vb.). */
+const YARIM_DK = 10;
+const yarimMi = (e: Eposta) => e.durum === 'gonderiliyor' && !!e.created_at && Date.now() - e.created_at.getTime() > YARIM_DK * 60000;
+const yenidenGonderilir = (e: Eposta) => e.durum === 'bekliyor' || e.durum === 'hata' || yarimMi(e);
+type EpostaSuz = 'hepsi' | 'gonderildi' | 'bekliyor' | 'hata';
+const EPOSTA_SUZ: [EpostaSuz, string][] = [['hepsi', 'Tümü'], ['gonderildi', 'Gönderilen'], ['bekliyor', 'Kuyrukta'], ['hata', 'Gönderilemeyen']];
+
 export function eposta(kok: HTMLElement, b: Baglam, git: Git) {
+  let liste: Eposta[] = [];
+  let servis: EpostaServisi | null = null;
+  let suz: EpostaSuz = 'hepsi';
+  let gosterilen = 50;
   const tbody = el('tbody', {}, el('tr', {}, el('td', { colspan: '5' }, yukleniyor())));
-  doldur(kok, 
-    bolumBas('E-posta', 'Panelden gönderilen e-postalar. Sunucu (umre-api) kuyruktakileri dakikada bir gönderir.', dugme('Yeni e-posta', () => {
-      const kime = el('input', { type: 'email', placeholder: 'ornek@alanadi.com' });
-      const ad = el('input', { type: 'text' });
-      pencere('Yeni e-posta: alıcı', el('div', { class: 'yn-form' }, alan('E-posta', kime), alan('Ad', ad)), [
-        { metin: 'Vazgeç' },
-        { metin: 'Devam', tur: 'ana', tik: () => {
-          if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(kime.value.trim())) throw new Error('Geçerli bir e-posta yazın');
-          setTimeout(() => epostaPenceresi(b, [{ id: '', tur: 'destek', durum: 'yeni', ad: ad.value.trim() || kime.value.trim(), eposta: kime.value.trim(), telefon: '', firma: '', sehir: '', mesaj: '', alanlar: {}, dil: 'tr', okundu: true, atanan_uid: '', atanan_ad: '', son_islem: '', created_at: null, updated_at: null }]), 0);
-        } },
-      ]);
-    }, 'ana', 'arti')),
-    el('div', { class: 'yn-bilgi' }, ikon('posta', 18), el('div', {}, 'PHP servisi ve SMTP kurulana kadar e-postalar "Kuyrukta" bekler. Acil durumda başvurunun ayrıntısından "E-posta uygulamasında aç" kullanın.')),
-    kart(null, el('div', { class: 'yn-tablo-kap' }, el('table', { class: 'yn-tablo yn-tiklanir' }, el('thead', {}, el('tr', {}, ['Alıcı', 'Konu', 'Durum', 'Gönderen', 'Zaman'].map((x) => el('th', {}, x)))), tbody))),
+  const servisKutu = el('div', {}, iskelet(1));
+  const ara = el('input', { type: 'search', class: 'yn-ara', placeholder: 'Alıcı, e-posta, konu, gönderen…', 'aria-label': 'E-posta geçmişinde ara' });
+  const sekmeler = el('div', { class: 'yn-sekmeler', role: 'group', 'aria-label': 'Durum süzgeci' });
+  const toplu = el('div', { class: 'yn-arac' });
+  const dahaFazla = el('div', {});
+
+  const yeniden = async (idler: string[], dugmeMetni?: HTMLButtonElement) => {
+    if (dugmeMetni) dugmeMetni.disabled = true;
+    try {
+      const r = await b.veri.epostaYenidenGonder(idler, (i, n) => dugmeMetni && (dugmeMetni.textContent = `Gönderiliyor… ${i}/${n}`));
+      if (!r.hata && !r.ilkHata) bildir(`${r.gonderildi} e-posta gönderildi.`);
+      else bildir(`${r.gonderildi} gönderildi${r.hata ? `, ${r.hata} gönderilemedi` : ''}${r.kuyrukta ? `, ${r.kuyrukta} kuyrukta kaldı` : ''}. ${r.ilkHata}`, 'hata');
+    } finally {
+      if (dugmeMetni) dugmeMetni.disabled = false;
+      cizTablo();
+    }
+  };
+
+  const servisCiz = () => {
+    const bagli = epostaServisiHazir(servis);
+    doldur(
+      servisKutu,
+      kart(
+        null,
+        el(
+          'div',
+          { class: 'yn-alici' },
+          ikon(bagli ? 'onay' : 'posta', 18),
+          el(
+            'div',
+            { style: { flex: '1' } },
+            el('strong', {}, bagli ? 'E-posta servisi bağlı (EmailJS)' : 'E-posta servisi bağlı değil'),
+            el(
+              'div',
+              { class: 'yn-alt-metin' },
+              bagli
+                ? `Gönderen: ${servis!.gonderen_ad || 'Rıhven'}${servis!.yanit_adresi ? ` <${servis!.yanit_adresi}>` : ''} · Son değişiklik: ${servis!.updated_by_ad || '—'}${servis!.updated_at ? `, ${tarihSaat(servis!.updated_at)}` : ''}`
+                : b.superMi
+                  ? 'Alan adınızı alıp destek e-postasını oluşturunca "Servisi bağla" ile bilgileri girin. O zamana kadar e-postalar kuyrukta bekler.'
+                  : 'Süper admin servisi bağlayana kadar e-postalar kuyrukta bekler.',
+            ),
+          ),
+          b.superMi ? dugme(bagli ? 'Bağlantı ayarları' : 'Servisi bağla', () => servisPenceresi(b, servis, (s) => ((servis = s), servisCiz(), cizTablo())), bagli ? 'sade' : 'ana', 'anahtar') : null,
+        ),
+      ),
+    );
+  };
+
+  const sayac = (k: EpostaSuz) => (k === 'hepsi' ? liste.length : liste.filter((e) => (k === 'hata' ? e.durum === 'hata' || yarimMi(e) : e.durum === k)).length);
+  const suzulmus = () => {
+    const q = ara.value.trim().toLocaleLowerCase('tr');
+    return liste.filter(
+      (e) =>
+        (suz === 'hepsi' || (suz === 'hata' ? e.durum === 'hata' || yarimMi(e) : e.durum === suz)) &&
+        (!q || [e.kime_ad, e.kime, e.konu, e.olusturan_ad].join(' ').toLocaleLowerCase('tr').includes(q)),
+    );
+  };
+  const ayrinti = (e: Eposta) => {
+    const dugmeler: Parameters<typeof pencere>[2] = [];
+    if (e.lead_id) dugmeler.push({ metin: 'Başvuruya git', tik: () => git('basvurular', `kayit/${e.lead_id}`) });
+    dugmeler.push({ metin: 'Bu kişiye yeni e-posta', tik: () => void setTimeout(() => epostaPenceresi(b, [b.leads.find((l) => l.id === e.lead_id) ?? kisiKaydi({ ad: e.kime_ad, eposta: e.kime })]), 0) });
+    if (yenidenGonderilir(e) && epostaServisiHazir(servis)) dugmeler.push({ metin: e.durum === 'bekliyor' ? 'Şimdi gönder' : 'Yeniden gönder', tur: 'ana', tik: () => yeniden([e.id]) });
+    else dugmeler.push({ metin: 'Kapat', tur: 'ana' });
+    const onceki = liste.filter((x) => x.kime.toLowerCase() === e.kime.toLowerCase() && x.id !== e.id).length;
+    pencere(
+      e.konu,
+      el(
+        'div',
+        { class: 'yn-form' },
+        el('div', { class: 'yn-alici' }, ikon('kullanici', 16), el('bdi', {}, `${e.kime_ad} <${e.kime}>`), rozet(...(EPOSTA_DURUM[e.durum] ?? [e.durum, '']))),
+        el(
+          'p',
+          { class: 'yn-alt-metin' },
+          `Oluşturan: ${e.olusturan_ad || '—'} · ${tarihSaat(e.created_at)}`,
+          e.gonderildi_at ? ` · Gönderildi: ${tarihSaat(e.gonderildi_at)}` : '',
+          onceki ? ` · Bu kişiye ${onceki} e-posta daha gönderilmiş` : '',
+        ),
+        e.hata || yarimMi(e) ? el('p', { class: 'yn-uyari' }, e.hata || 'Gönderim yarım kalmış görünüyor.') : null,
+        el('pre', { class: 'yn-eposta-govde', dir: 'auto' }, e.govde),
+      ),
+      dugmeler,
+      true,
+    );
+  };
+  const cizTablo = () => {
+    doldur(sekmeler, ...EPOSTA_SUZ.map(([k, ad]) => el('button', { type: 'button', class: suz === k ? 'secili' : '', 'aria-pressed': String(suz === k), onclick: () => ((suz = k), (gosterilen = 50), cizTablo()) }, ad, ' ', el('span', { class: 'yn-sayac' }, String(sayac(k))))));
+    const bagli = epostaServisiHazir(servis);
+    const bekleyen = liste.filter((e) => e.durum === 'bekliyor');
+    const hatali = liste.filter((e) => e.durum === 'hata' || yarimMi(e));
+    doldur(
+      toplu,
+      bagli && bekleyen.length ? dugme(`Kuyruktakileri gönder (${bekleyen.length})`, (d) => yeniden(bekleyen.map((e) => e.id), d), 'ana', 'posta') : null,
+      bagli && hatali.length ? dugme(`Gönderilemeyenleri yeniden dene (${hatali.length})`, (d) => yeniden(hatali.map((e) => e.id), d), 'sade', 'yenile') : null,
+    );
+    const l = suzulmus();
+    doldur(
+      tbody,
+      ...(l.length
+        ? l.slice(0, gosterilen).map((e) =>
+            el(
+              'tr',
+              { tabindex: '0', onclick: () => ayrinti(e), onkeydown: (ev: KeyboardEvent) => ev.key === 'Enter' && ayrinti(e) },
+              el('td', {}, el('div', { class: 'yn-ad' }, el('bdi', {}, e.kime_ad || e.kime)), el('div', { class: 'yn-alt', dir: 'ltr' }, e.kime)),
+              el('td', {}, el('div', {}, e.konu), e.hata ? el('div', { class: 'yn-alt yn-kisalt', title: e.hata }, e.hata) : null),
+              el('td', {}, rozet(...(yarimMi(e) ? ['Yarım kaldı', 'yn-r-kotu'] as [string, string] : EPOSTA_DURUM[e.durum] ?? [e.durum, '']))),
+              el('td', { class: 'yn-alt-metin' }, e.olusturan_ad),
+              el('td', { class: 'yn-alt-metin', title: tarihSaat(e.gonderildi_at ?? e.created_at) }, onceYaz(e.gonderildi_at ?? e.created_at)),
+            ),
+          )
+        : [el('tr', {}, el('td', { colspan: '5' }, bos(liste.length ? 'Aramaya uyan e-posta yok.' : 'Henüz e-posta gönderilmedi.')))]),
+    );
+    doldur(dahaFazla, l.length > gosterilen ? dugme(`Daha fazla göster (${l.length - gosterilen})`, () => ((gosterilen += 50), cizTablo()), 'sade') : null);
+  };
+  ara.oninput = () => ((gosterilen = 50), cizTablo());
+
+  doldur(
+    kok,
+    bolumBas('E-posta', 'Hazır şablonlarla kişilere e-posta gönderin; gönderilen her e-posta aşağıdaki geçmişte kalır.', dugme('Yeni e-posta', () => kisiSecPenceresi(b), 'ana', 'arti')),
+    servisKutu,
+    kart(
+      'Geçmiş',
+      el('div', { class: 'yn-suzgec' }, ara, toplu),
+      sekmeler,
+      el('div', { class: 'yn-tablo-kap' }, el('table', { class: 'yn-tablo yn-tiklanir' }, el('thead', {}, el('tr', {}, ['Alıcı', 'Konu', 'Durum', 'Gönderen', 'Zaman'].map((x) => el('th', {}, x)))), tbody)),
+      dahaFazla,
+      el('div', { class: 'yn-arac', style: { marginTop: '8px' } }, dugme('CSV indir', () => csvIndir(`eposta-gecmisi-${new Date().toISOString().slice(0, 10)}.csv`, ['Zaman', 'Alıcı', 'E-posta', 'Konu', 'Durum', 'Hata', 'Oluşturan'], suzulmus().map((e) => [tarihSaat(e.gonderildi_at ?? e.created_at), e.kime_ad, e.kime, e.konu, EPOSTA_DURUM[e.durum]?.[0] ?? e.durum, e.hata, e.olusturan_ad])), 'sade', 'dosya')),
+    ),
+  );
+  servisCiz();
+  b.veri.epostaServisi().then(
+    (s) => ((servis = s), servisCiz(), cizTablo()),
+    (e) => doldur(servisKutu, hataKutu(e)),
   );
   return b.veri.epostalariDinle(
-    (l) =>
-      doldur(tbody, 
-        ...(l.length
-          ? l.map((e) =>
-              el(
-                'tr',
-                { tabindex: '0', onclick: () => pencere(e.konu, el('div', { class: 'yn-form' }, el('p', { class: 'yn-alt-metin' }, `${e.kime_ad} <${e.kime}> · ${tarihSaat(e.created_at)}`), e.hata ? el('p', { class: 'yn-uyari' }, e.hata) : null, el('pre', { class: 'yn-eposta-govde' }, e.govde)), e.lead_id ? [{ metin: 'Başvuruya git', tik: () => git('basvurular', `kayit/${e.lead_id}`) }, { metin: 'Kapat', tur: 'ana' }] : [{ metin: 'Kapat', tur: 'ana' }], true) },
-                el('td', {}, el('div', { class: 'yn-ad' }, el('bdi', {}, e.kime_ad)), el('div', { class: 'yn-alt', dir: 'ltr' }, e.kime)),
-                el('td', {}, e.konu),
-                el('td', {}, rozet(...EPOSTA_DURUM[e.durum] ?? [e.durum, ''])),
-                el('td', { class: 'yn-alt-metin' }, e.olusturan_ad),
-                el('td', { class: 'yn-alt-metin', title: tarihSaat(e.created_at) }, onceYaz(e.gonderildi_at ?? e.created_at)),
-              ),
-            )
-          : [el('tr', {}, el('td', { colspan: '5' }, bos('Henüz e-posta yok.')))]),
-      ),
+    (l) => ((liste = l), cizTablo()),
     (e) => doldur(tbody, el('tr', {}, el('td', { colspan: '5' }, hataKutu(e, () => kok.isConnected && location.reload())))),
+  );
+}
+
+/** Alıcı seçimi: başvurulardan ve acentelerden ara, birden çok kişi seç ya da adresi elle yaz. */
+function kisiSecPenceresi(b: Baglam) {
+  type Aday = { anahtar: string; kayit: Lead; alt: string };
+  const secili = new Map<string, Aday>();
+  let acenteler: Aday[] = [];
+  const adaylar = (): Aday[] => {
+    const gorulen = new Set<string>();
+    const out: Aday[] = [];
+    const ekle = (a: Aday) => {
+      if (!a.kayit.eposta || gorulen.has(a.anahtar)) return;
+      gorulen.add(a.anahtar);
+      out.push(a);
+    };
+    for (const l of b.leads) ekle({ anahtar: l.eposta.toLowerCase(), kayit: l, alt: `${LEAD_TUR_KISA[l.tur]} başvurusu${l.firma ? ` · ${l.firma}` : ''}` });
+    acenteler.forEach(ekle);
+    return out;
+  };
+  const ara = el('input', { type: 'search', class: 'yn-ara', placeholder: 'Ad, e-posta ya da firma yazın…', 'aria-label': 'Kişi ara' });
+  const sonuc = el('div', { class: 'yn-secim-liste' });
+  const secimler = el('div', { class: 'yn-arac' });
+  const kime = el('input', { type: 'text', inputmode: 'email', autocomplete: 'off', spellcheck: false, placeholder: 'ornek@alanadi.com', dir: 'ltr' });
+  const ad = el('input', { type: 'text', maxlength: '120', placeholder: 'Alıcının adı' });
+  const ciz = () => {
+    const q = ara.value.trim().toLocaleLowerCase('tr');
+    const l = adaylar().filter((a) => !q || [a.kayit.ad, a.kayit.eposta, a.kayit.firma, a.alt].join(' ').toLocaleLowerCase('tr').includes(q)).slice(0, 30);
+    doldur(
+      sonuc,
+      ...(l.length
+        ? l.map((a) => {
+            const kutu = el('input', { type: 'checkbox', checked: secili.has(a.anahtar) });
+            kutu.onchange = () => (kutu.checked ? secili.set(a.anahtar, a) : secili.delete(a.anahtar), cizSecim());
+            return el('label', { class: 'yn-secim' }, kutu, el('span', {}, el('bdi', {}, a.kayit.ad || a.kayit.eposta)), el('small', { dir: 'ltr' }, a.kayit.eposta), el('small', {}, a.alt));
+          })
+        : [bos(q ? 'Eşleşen kişi yok; adresi aşağıya elle yazabilirsiniz.' : 'Kayıtlı kişi yok.')]),
+    );
+  };
+  const cizSecim = () =>
+    doldur(secimler, ...[...secili.values()].map((a) => el('button', { type: 'button', class: 'yn-dugme yn-sade', title: 'Seçimden çıkar', onclick: () => (secili.delete(a.anahtar), cizSecim(), ciz()) }, el('bdi', {}, a.kayit.ad || a.kayit.eposta), ' ×')));
+  ara.oninput = ciz;
+  const kapatAcente = b.veri.uygulama.acenteleriDinle(
+    (l) => {
+      acenteler = l.filter((a) => !a.demo && a.email).map((a) => ({ anahtar: a.email.toLowerCase(), kayit: kisiKaydi({ ad: a.name, eposta: a.email, firma: a.name, tur: 'acente' }), alt: 'Acente' }));
+      ciz();
+    },
+    () => {}, // acente okunamazsa yalnız başvurular listelenir
+  );
+  ciz();
+  pencere(
+    'Yeni e-posta: alıcı seçin',
+    el(
+      'div',
+      { class: 'yn-form' },
+      alan('Kişi ara', ara, 'Başvurulardan ve acentelerden. Birden çok kişi seçebilirsiniz; her birine ayrı e-posta gider.'),
+      sonuc,
+      secimler,
+      el('p', { class: 'yn-ipucu' }, 'Listede yoksa elle yazın:'),
+      el('div', { class: 'yn-ikili' }, alan('E-posta', kime), alan('Ad', ad)),
+    ),
+    [
+      { metin: 'Vazgeç' },
+      {
+        metin: 'Devam',
+        tur: 'ana',
+        tik: () => {
+          const liste = [...secili.values()].map((a) => a.kayit);
+          const k = kime.value.trim();
+          if (k) {
+            if (!GECERLI_EPOSTA.test(k) || /[^\x21-\x7e]/.test(k)) throw new Error('Elle yazılan e-posta geçersiz (Türkçe harf ve boşluk olamaz).');
+            if (!liste.some((l) => l.eposta.toLowerCase() === k.toLowerCase())) liste.push(b.leads.find((l) => l.eposta.toLowerCase() === k.toLowerCase()) ?? kisiKaydi({ ad: ad.value.trim(), eposta: k }));
+          }
+          if (!liste.length) throw new Error('Listeden kişi seçin ya da e-posta adresini yazın.');
+          setTimeout(() => epostaPenceresi(b, liste), 0);
+        },
+      },
+    ],
+    true,
+    kapatAcente,
+  );
+}
+
+/** Süper admin: EmailJS bağlantı bilgileri (platform_settings/eposta). SMTP şifresi buraya değil EmailJS'e girilir. */
+function servisPenceresi(b: Baglam, s0: EpostaServisi | null, kaydedildi: (s: EpostaServisi) => void) {
+  const g = (deger = '', o: Record<string, string> = {}) => {
+    const i = el('input', { type: 'text', value: deger, autocomplete: 'off', spellcheck: false, dir: 'ltr', ...o });
+    return i;
+  };
+  const service = g(s0?.service_id, { placeholder: 'service_xxxxxxx', maxlength: '100' });
+  const template = g(s0?.template_id, { placeholder: 'template_xxxxxxx', maxlength: '100' });
+  const publicKey = g(s0?.public_key, { placeholder: 'Account > General > Public Key', maxlength: '100' });
+  const privateKey = g(s0?.access_token, { type: 'password', placeholder: 'Account > Security > Private Key', maxlength: '200' });
+  const gonderen = el('input', { type: 'text', value: s0?.gonderen_ad || 'Rıhven Destek', maxlength: '120' });
+  const yanit = g(s0?.yanit_adresi, { placeholder: 'destek@alanadiniz.com', inputmode: 'email', maxlength: '254' });
+  const deneme = g('', { placeholder: 'Deneme e-postasının gideceği adres', inputmode: 'email' });
+  const oku = () => ({ service_id: service.value.trim(), template_id: template.value.trim(), public_key: publicKey.value.trim(), access_token: privateKey.value.trim(), gonderen_ad: gonderen.value.trim(), yanit_adresi: yanit.value.trim() });
+  const denetle = () => {
+    const v = oku();
+    if (!v.service_id || !v.template_id || !v.public_key) throw new Error('Service ID, Template ID ve Public Key zorunlu.');
+    if (v.yanit_adresi && (!GECERLI_EPOSTA.test(v.yanit_adresi) || /[^\x21-\x7e]/.test(v.yanit_adresi))) throw new Error('Yanıt adresi geçersiz (Türkçe harf ve boşluk olamaz).');
+    return v;
+  };
+  const adim = (...m: (string | Node)[]) => el('li', {}, ...m);
+  const kod = (t: string) => el('code', { dir: 'ltr' }, t);
+  pencere(
+    'E-posta servisi bağlantısı',
+    el(
+      'div',
+      { class: 'yn-form' },
+      el(
+        'details',
+        { open: !epostaServisiHazir(s0) },
+        el('summary', {}, el('strong', {}, 'Kurulum adımları (bir kez yapılır)')),
+        el(
+          'ol',
+          { class: 'yn-alt-metin', style: { paddingInlineStart: '20px', lineHeight: '1.7' } },
+          adim('Alan adınızda destek e-postasını oluşturun (ör. ', kod('destek@alanadiniz.com'), '; Plesk > Posta).'),
+          adim('emailjs.com\'da ücretsiz hesap açın. Email Services > Add New Service > "SMTP server" seçip destek e-postasının sunucu, kullanıcı ve şifresini girin. Şifre yalnız EmailJS\'te kalır; buraya yazılmaz.'),
+          adim('Email Templates > Create New Template: To Email ', kod('{{kime}}'), ', Subject ', kod('{{konu}}'), ', From Name ', kod('{{gonderen_ad}}'), ', Reply To ', kod('{{yanit_adresi}}'), ', içerik (Content) yalnız ', kod('{{{govde_html}}}'), ' (üç süslü parantez).'),
+          adim('Account > Security: "Use Private Key" ve "Allowed domains" (yalnız panel adresi) açın.'),
+          adim('Aşağıya Service ID, Template ID, Public Key ve Private Key\'i girip "Deneme gönder" ile sınayın, sonra kaydedin.'),
+        ),
+      ),
+      el('div', { class: 'yn-ikili' }, alan('Service ID', service), alan('Template ID', template)),
+      el('div', { class: 'yn-ikili' }, alan('Public Key', publicKey), alan('Private Key (önerilir)', privateKey, 'Yalnız panel personeli okuyabilir.')),
+      el('div', { class: 'yn-ikili' }, alan('Gönderen adı', gonderen), alan('Yanıt adresi (destek e-postası)', yanit)),
+      el('div', { class: 'yn-ikili' }, alan('Deneme adresi', deneme), el('div', { class: 'yn-alan', style: { alignSelf: 'end' } }, dugme('Deneme gönder', async (d) => {
+        d.disabled = true;
+        try {
+          const v = denetle();
+          const k = deneme.value.trim() || v.yanit_adresi;
+          if (!GECERLI_EPOSTA.test(k)) throw new Error('Deneme için geçerli bir adres yazın.');
+          await b.veri.epostaDene(v, k);
+          bildir(`Deneme e-postası gönderildi: ${k}. Gelen kutusunu (ve gereksiz klasörünü) kontrol edin.`);
+        } catch (e) {
+          hataGoster(e);
+        } finally {
+          d.disabled = false;
+        }
+      }, 'sade', 'posta'))),
+      el('p', { class: 'yn-ipucu' }, 'EmailJS ücretsiz planı ayda 200 e-posta gönderir; daha fazlası için EmailJS planını yükseltin. Bağlantıyı kaldırmak için alanları boşaltıp kaydedin.'),
+    ),
+    [
+      { metin: 'Vazgeç' },
+      {
+        metin: 'Kaydet',
+        tur: 'ana',
+        tik: async () => {
+          const v = oku();
+          const bosalt = !v.service_id && !v.template_id && !v.public_key && !v.access_token;
+          if (!bosalt) denetle();
+          else if (!(await onayla('E-posta servisi bağlantısı kaldırılsın mı? E-postalar yeniden kuyrukta bekler.', 'Kaldır', true))) return false;
+          await b.veri.epostaServisiKaydet(v);
+          bildir(bosalt ? 'E-posta servisi bağlantısı kaldırıldı.' : 'E-posta servisi kaydedildi.');
+          kaydedildi({ ...v, saglayici: 'emailjs', updated_at: new Date(), updated_by_ad: b.ben.ad });
+        },
+      },
+    ],
+    true,
   );
 }
 

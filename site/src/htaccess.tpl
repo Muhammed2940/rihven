@@ -49,10 +49,11 @@ AddDefaultCharset utf-8
 </IfModule>
 
 # Paneller (/yonetim/, /acente-paneli/, acenteye özel /<slug>/ — derlemede eklenir): Firebase Auth uçları, önbelleğe alınmaz, dizine eklenmez.
+# api.emailjs.com: yönetim paneli E-posta bölümü doğrudan gönderim (EmailJS).
 # Bakım modu denetimi (tüm sayfalar) için firestore.googleapis.com yukarıdaki genel CSP'de.
 <IfModule mod_headers.c>
   <If "%{REQUEST_URI} =~ m#^/(__PANEL_YOLLARI__)/#">
-    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; font-src 'self'; connect-src 'self' https://api.__ALAN__ https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.firebaseio.com; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; object-src 'none'; upgrade-insecure-requests"
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; font-src 'self'; connect-src 'self' https://api.__ALAN__ https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.firebaseio.com https://api.emailjs.com; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; object-src 'none'; upgrade-insecure-requests"
     Header always set Cache-Control "no-store"
     Header always set Referrer-Policy "no-referrer"
     Header always set X-Robots-Tag "noindex, nofollow, noarchive"

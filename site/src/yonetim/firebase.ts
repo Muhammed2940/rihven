@@ -17,14 +17,22 @@ import {
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
+  updateDoc,
   writeBatch,
   type DocumentData,
 } from 'firebase/firestore';
 import { API_HAZIR, API_URL } from '../config';
+import { EMAILJS_ARALIK, emailjsGonder } from './eposta-servisi';
+import { epostaServisiHazir } from './tipler';
 import type {
   Eposta,
+  EpostaBaglanti,
+  EpostaServisi,
+  EpostaTaslak,
+  GonderimSonucu,
   Hak,
   HakEdis,
   IcerikBelgesi,
@@ -148,12 +156,16 @@ export class FirebaseVeri implements Veri {
   }
 
   // ---------- e-posta ----------
-  async epostaKuyruga(liste: { kime: string; kime_ad: string; konu: string; govde: string; lead_id: string }[]) {
+  /** email_outbox'a 'bekliyor' kayıtları yazar, kimlikleri döndürür. olayYaz: başvuruya "kuyruğa alındı" olayı. */
+  private async kuyrugaYaz(liste: EpostaTaslak[], olayYaz: boolean) {
+    const idler: string[] = [];
     // Firestore toplu yazma sınırı 500; her e-posta için kuyruk + (lead varsa) olay + lead güncellemesi = 3 yazma
     for (let i = 0; i < liste.length; i += 150) {
       const b = writeBatch(this.db);
       for (const e of liste.slice(i, i + 150)) {
-        b.set(doc(collection(this.db, 'email_outbox')), {
+        const ref = doc(collection(this.db, 'email_outbox'));
+        idler.push(ref.id);
+        b.set(ref, {
           kime: e.kime.trim(),
           kime_ad: e.kime_ad.slice(0, 120),
           konu: e.konu.slice(0, 200),
@@ -165,15 +177,122 @@ export class FirebaseVeri implements Veri {
           olusturan_ad: this.k.ad.slice(0, 120),
           created_at: serverTimestamp(),
         });
-        if (e.lead_id) {
-          const metin = `E-posta kuyruğa alındı: ${e.konu}`;
-          b.set(doc(collection(this.db, 'leads', e.lead_id, 'olaylar')), this.olayVerisi('eposta', metin));
-          b.set(doc(this.db, 'leads', e.lead_id), { son_islem: `${this.k.ad}: ${metin}`.slice(0, 200), updated_at: serverTimestamp() }, { merge: true });
-        }
+        if (e.lead_id && olayYaz) this.leadOlayi(b, e.lead_id, `E-posta kuyruğa alındı: ${e.konu}`);
       }
       await b.commit();
     }
-    return liste.length;
+    return idler;
+  }
+  private leadOlayi(b: ReturnType<typeof writeBatch>, leadId: string, metin: string) {
+    b.set(doc(collection(this.db, 'leads', leadId, 'olaylar')), this.olayVerisi('eposta', metin));
+    b.set(doc(this.db, 'leads', leadId), { son_islem: `${this.k.ad}: ${metin}`.slice(0, 200), updated_at: serverTimestamp() }, { merge: true });
+  }
+  async epostaKuyruga(liste: EpostaTaslak[]) {
+    return (await this.kuyrugaYaz(liste, true)).length;
+  }
+
+  private servisOnbellek: Promise<EpostaServisi | null> | null = null;
+  epostaServisi(): Promise<EpostaServisi | null> {
+    this.servisOnbellek ??= getDoc(doc(this.db, 'platform_settings', 'eposta')).then(
+      (s) => {
+        if (!s.exists()) return null;
+        const x = s.data();
+        return { saglayici: 'emailjs', service_id: str(x.service_id), template_id: str(x.template_id), public_key: str(x.public_key), access_token: str(x.access_token), gonderen_ad: str(x.gonderen_ad), yanit_adresi: str(x.yanit_adresi), updated_at: tarih(x.updated_at), updated_by_ad: str(x.updated_by_ad) };
+      },
+      (e) => {
+        this.servisOnbellek = null;
+        throw e;
+      },
+    );
+    return this.servisOnbellek;
+  }
+  async epostaServisiKaydet(s: EpostaBaglanti) {
+    const t = (v: string, n: number) => v.trim().slice(0, n);
+    await setDoc(doc(this.db, 'platform_settings', 'eposta'), {
+      saglayici: 'emailjs',
+      service_id: t(s.service_id, 100),
+      template_id: t(s.template_id, 100),
+      public_key: t(s.public_key, 100),
+      access_token: t(s.access_token, 200),
+      gonderen_ad: t(s.gonderen_ad, 120),
+      yanit_adresi: t(s.yanit_adresi, 254),
+      updated_at: serverTimestamp(),
+      updated_by_ad: this.k.ad.slice(0, 120),
+    });
+    this.servisOnbellek = null;
+  }
+  epostaDene(s: EpostaBaglanti, kime: string) {
+    return emailjsGonder(s, { kime, kime_ad: this.k.ad, konu: 'Rıhven e-posta servisi denemesi', govde: `Merhaba,\n\nBu ileti Rıhven yönetim panelinden e-posta servisi bağlantısını denemek için gönderildi. Ulaştıysa bağlantı çalışıyor.\n\nGönderen: ${this.k.ad}` });
+  }
+
+  async epostaGonder(liste: EpostaTaslak[], ilerleme?: (yapilan: number, toplam: number) => void): Promise<GonderimSonucu> {
+    const s = await this.epostaServisi();
+    if (!epostaServisiHazir(s)) {
+      await this.kuyrugaYaz(liste, true);
+      return { gonderildi: 0, hata: 0, kuyrukta: liste.length, ilkHata: '' };
+    }
+    const idler = await this.kuyrugaYaz(liste, false);
+    return this.gonder(s, idler.map((id, i) => ({ id, e: liste[i] })), ilerleme);
+  }
+
+  async epostaYenidenGonder(idler: string[], ilerleme?: (yapilan: number, toplam: number) => void): Promise<GonderimSonucu> {
+    const s = await this.epostaServisi();
+    if (!epostaServisiHazir(s)) throw new Error('E-posta servisi bağlı değil: E-posta > Servis bağlantısı.');
+    const kayitlar: { id: string; e: EpostaTaslak }[] = [];
+    for (const id of idler) {
+      const d = await getDoc(doc(this.db, 'email_outbox', id));
+      if (!d.exists()) continue;
+      const x = d.data();
+      if (x.durum === 'gonderildi') continue;
+      // Yarım kalan gönderim (sekme kapandı vb.): önce hataya çek, sonra yeniden al (kural geçişi böyle).
+      if (x.durum === 'gonderiliyor') await updateDoc(d.ref, { durum: 'hata', hata: 'Gönderim yarım kaldı', gonderen_uid: this.k.uid });
+      kayitlar.push({ id, e: { kime: str(x.kime), kime_ad: str(x.kime_ad), konu: str(x.konu), govde: str(x.govde), lead_id: str(x.lead_id) } });
+    }
+    return this.gonder(s, kayitlar, ilerleme);
+  }
+
+  /** Her kayıt önce işlemle 'gonderiliyor' yapılır (başka sekme/personel aynı anda alırsa atlanır), sonra gönderilir. */
+  private async gonder(s: EpostaServisi, kayitlar: { id: string; e: EpostaTaslak }[], ilerleme?: (yapilan: number, toplam: number) => void) {
+    const sonuc: GonderimSonucu = { gonderildi: 0, hata: 0, kuyrukta: 0, ilkHata: '' };
+    for (let i = 0; i < kayitlar.length; i++) {
+      const { id, e } = kayitlar[i];
+      const ref = doc(this.db, 'email_outbox', id);
+      let alindi = false;
+      try {
+        alindi = await runTransaction(this.db, async (t) => {
+          const d = await t.get(ref);
+          if (!d.exists() || !['bekliyor', 'hata'].includes(d.data().durum)) return false;
+          t.update(ref, { durum: 'gonderiliyor', hata: '', gonderen_uid: this.k.uid });
+          return true;
+        });
+      } catch (err) {
+        // Kayıt gönderime alınamadı (ör. Firestore kuralı yayında değil): e-posta kuyrukta kalır.
+        sonuc.kuyrukta++;
+        sonuc.ilkHata ||= `Gönderime alınamadı, kuyrukta bekliyor: ${err instanceof Error ? err.message : String(err)}`.slice(0, 500);
+      }
+      if (alindi) {
+        try {
+          await emailjsGonder(s, e);
+          await updateDoc(ref, { durum: 'gonderildi', gonderildi_at: serverTimestamp() });
+          sonuc.gonderildi++;
+          if (e.lead_id) await this.leadOlayiYaz(e.lead_id, `E-posta gönderildi: ${e.konu}`);
+        } catch (err) {
+          const m = (err instanceof Error ? err.message : String(err)).slice(0, 500) || 'Gönderilemedi';
+          await updateDoc(ref, { durum: 'hata', hata: m }).catch(() => {});
+          sonuc.hata++;
+          sonuc.ilkHata ||= m;
+          if (e.lead_id) await this.leadOlayiYaz(e.lead_id, `E-posta gönderilemedi: ${e.konu}`);
+        }
+      }
+      ilerleme?.(i + 1, kayitlar.length);
+      if (alindi && i < kayitlar.length - 1) await new Promise((r) => setTimeout(r, EMAILJS_ARALIK));
+    }
+    return sonuc;
+  }
+  private async leadOlayiYaz(leadId: string, metin: string) {
+    const b = writeBatch(this.db);
+    this.leadOlayi(b, leadId, metin);
+    await b.commit().catch(() => {}); // e-posta gitti; olay yazılamazsa gönderimi hata saymayalım
   }
   epostalariDinle(cb: (e: Eposta[]) => void, hata: (e: Error) => void) {
     const q = query(collection(this.db, 'email_outbox'), orderBy('created_at', 'desc'), limit(300));

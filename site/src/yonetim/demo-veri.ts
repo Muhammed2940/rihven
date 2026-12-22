@@ -110,6 +110,19 @@ export class DemoVeri {
   async epostaKuyruga(e: unknown[]) {
     return e.length;
   }
+  async epostaGonder(e: unknown[]) {
+    return { gonderildi: 0, hata: 0, kuyrukta: e.length, ilkHata: '' };
+  }
+  async epostaYenidenGonder(): Promise<{ gonderildi: number; hata: number; kuyrukta: number; ilkHata: string }> {
+    throw new Error('Demo kipinde e-posta gönderilmez.');
+  }
+  async epostaServisi() {
+    return null;
+  }
+  async epostaServisiKaydet() {}
+  async epostaDene() {
+    throw new Error('Demo kipinde e-posta gönderilmez.');
+  }
   epostalariDinle(cb: (e: Eposta[]) => void) {
     setTimeout(() => cb([]), 200);
     return () => {};

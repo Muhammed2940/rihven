@@ -79,6 +79,28 @@ export type Eposta = {
   gonderildi_at: Date | null;
 };
 
+/**
+ * E-posta servisi bağlantısı (platform_settings/eposta; süper admin yazar, HQ okur). Sağlayıcı EmailJS:
+ * sunucusuz (statik) sitede tarayıcıdan gönderime izin veren tür; SMTP şifresi EmailJS'te kalır, panele/siteye girmez.
+ * EmailJS şablonu: Alıcı {{kime}}, Konu {{konu}}, İçerik {{{govde_html}}}, Gönderen adı {{gonderen_ad}}, Yanıt {{yanit_adresi}}.
+ */
+export type EpostaServisi = {
+  saglayici: 'emailjs';
+  service_id: string;
+  template_id: string;
+  public_key: string;
+  /** EmailJS "Private Key" (isteğe bağlı, önerilir): EmailJS'te "Use Private Key" açıkken zorunlu. */
+  access_token: string;
+  gonderen_ad: string;
+  yanit_adresi: string;
+  updated_at: Date | null;
+  updated_by_ad: string;
+};
+export const epostaServisiHazir = (s: EpostaServisi | null | undefined): s is EpostaServisi => !!(s && s.service_id && s.template_id && s.public_key);
+export type GonderimSonucu = { gonderildi: number; hata: number; kuyrukta: number; ilkHata: string };
+export type EpostaTaslak = { kime: string; kime_ad: string; konu: string; govde: string; lead_id: string };
+export type EpostaBaglanti = Pick<EpostaServisi, 'service_id' | 'template_id' | 'public_key' | 'access_token' | 'gonderen_ad' | 'yanit_adresi'>;
+
 export type SilmeTalebi = {
   uid: string;
   user_name: string;
@@ -192,8 +214,16 @@ export interface Veri {
   leadSil(id: string): Promise<void>;
   leadDosyasi(lead: Lead): Promise<void>;
 
-  epostaKuyruga(e: { kime: string; kime_ad: string; konu: string; govde: string; lead_id: string }[]): Promise<number>;
+  epostaKuyruga(e: EpostaTaslak[]): Promise<number>;
   epostalariDinle(cb: (e: Eposta[]) => void, hata: (e: Error) => void): () => void;
+  /** Servis bağlıysa hemen gönderir (kayıt geçmişte kalır); değilse kuyruğa alır. */
+  epostaGonder(e: EpostaTaslak[], ilerleme?: (yapilan: number, toplam: number) => void): Promise<GonderimSonucu>;
+  /** Kuyrukta bekleyen, hatalı ya da yarım kalmış kayıtları yeniden gönderir. */
+  epostaYenidenGonder(idler: string[], ilerleme?: (yapilan: number, toplam: number) => void): Promise<GonderimSonucu>;
+  epostaServisi(): Promise<EpostaServisi | null>;
+  epostaServisiKaydet(s: EpostaBaglanti): Promise<void>;
+  /** Verilen ayarlarla deneme e-postası (geçmişe kayıt düşmez). */
+  epostaDene(s: EpostaBaglanti, kime: string): Promise<void>;
 
   silmeTalepleri(): Promise<SilmeTalebi[]>;
 

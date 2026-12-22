@@ -143,7 +143,8 @@ Sözleşme (tek kaynak): [YONETIM_SOZLESME.md](YONETIM_SOZLESME.md). Kod: `site/
   Rol `users/{uid}.user_type`: süper admin, yönetici, destek, muhasebe; bölümler role göre açılır.
 - Okuma ve yazma Firestore'a doğrudan, kurallar korur. E-posta gönderimi (`email_outbox` → `bin/mail_gonder.php`),
   yayın tetiği (`/v1/admin/site/publish` → GitHub `repository_dispatch: icerik-guncellendi`) ve başvuru dosyası
-  PHP servisinde. PHP yokken: e-posta kuyrukta bekler (tek alıcıda `mailto:`). Yayın otomatik: `main` dalındaki
+  PHP servisinde. PHP yokken e-posta panelden EmailJS ile doğrudan gider (`platform_settings/eposta`; bağlı değilse
+  kuyrukta bekler). Yayın otomatik: `main` dalındaki
   `.github/workflows/site-zamanli.yml` (kaynağı `tool/main-dali/`) 10 dakikada bir `web` dalındaki `site-yayin.yml`'yi
   çağırır; panel verisinin (site_icerik, paketler, platform_settings/app) imzası yayındaki `yayin.json` ile aynıysa
   derlemez. Hemen yayın: aynı iş akışında "Run workflow". Panel "Son yayın"ı `yayin.json`'dan okur.

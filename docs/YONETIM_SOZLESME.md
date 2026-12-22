@@ -78,7 +78,13 @@ olusturan_uid, olusturan_ad
 created_at: timestamp, gonderildi_at: timestamp | yok
 ```
 Panel `durum: 'bekliyor'` ile oluşturur (`isHq()`, `olusturan_uid == auth.uid`, `created_at == request.time`,
-alan listesi sabit). Okuma `isHq()`. Güncelleme yok (sunucu). Silme `isSuper()`.
+alan listesi sabit). Okuma `isHq()`. Silme `isSuper()`.
+**Panelden doğrudan gönderim (2026-12-22, EmailJS):** güncelleme `isHq()`, yalnız `durum, hata, gonderildi_at,
+gonderen_uid` değişir, `gonderen_uid == auth.uid`; geçişler `bekliyor|hata → gonderiliyor` (hata ''),
+`gonderiliyor → gonderildi` (`gonderildi_at == request.time`), `gonderiliyor → hata` (hata 1..500). Panel
+`gonderiliyor`'a işlem (transaction) içinde alır: iki sekme aynı kaydı göndermez. 10 dk'dan uzun `gonderiliyor`
+"yarım kaldı" sayılır; panel önce `hata`'ya çekip yeniden gönderir. Başarıda/hatada `lead_id` varsa `olaylar`'a
+`tip: 'eposta'` kaydı. Kayıtlar E-posta > Geçmiş'te listelenir (arama, durum süzgeci, CSV).
 Sunucu (`bin/mail_gonder.php`, Plesk zamanlanmış görev, dakikada bir) gönderir, `durum`'u günceller ve
 `lead_id` varsa `olaylar`'a `tip: 'sistem'` kaydı düşer. PHP yokken panel ayrıca "e-posta uygulamasında aç"
 (`mailto:`) sunar.
@@ -130,6 +136,17 @@ Derlemede `tool/firestore_aktar.mjs` → `site/src/data/rehber-panel.json` + `si
   Herkes okur; yalnız oluşturulur/silinir (`isGlobal()`), güncellenmez.
 - `rehber_notlari/{mekanId}`: personel notu `not` (≤ 4000). Yalnız `isGlobal()`.
 - Mobil uygulama bu kayıtları henüz okumuyor (uygulamada yerler Dart verisinden gelir).
+
+### `platform_settings/eposta` — e-posta servisi bağlantısı (2026-12-22)
+```
+saglayici: 'emailjs', service_id, template_id, public_key, access_token (EmailJS Private Key, isteğe bağlı)
+gonderen_ad, yanit_adresi (destek e-postası), updated_at, updated_by_ad
+```
+Okuma `isSuper() || isFinance() || isHq()` (yalnız bu belge için HQ eklendi), yazma `isSuper()`. Panel tarayıcıdan
+`https://api.emailjs.com/api/v1.0/email/send`'e gider (CSP `connect-src`'de). SMTP şifresi EmailJS'te kalır, buraya
+yazılmaz. EmailJS şablonu: To `{{kime}}`, Subject `{{konu}}`, From Name `{{gonderen_ad}}`, Reply-To `{{yanit_adresi}}`,
+Content `{{{govde_html}}}` (panel düz metni HTML'e kaçışlı çevirir; `govde`, `kime_ad` da gönderilir).
+Hazır şablonlar: `site/src/yonetim/eposta-sablonlari.ts` (TR/EN, `{ad}`, `{firma}`, köşeli parantezli doldurma alanları).
 
 ### `platform_settings/app` — mağaza bağlantıları (2026-12-14)
 `store_url_android` (https://play.google.com/…), `store_url_ios` (https://apps.apple.com/…). Yönetim > Destek ve bakım.

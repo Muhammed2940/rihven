@@ -1,6 +1,7 @@
 // Başvurular: acente demo talepleri, esnaf, rehber, destek, Full Umre, web hesap silme (leads koleksiyonu).
 import type { Baglam } from './baglam';
-import { DURUM_AD, DURUMLAR, LEAD_TUR_AD, LEAD_TUR_KISA, type Lead, type LeadDurum, type LeadTur } from './tipler';
+import { DURUM_AD, DURUMLAR, LEAD_TUR_AD, LEAD_TUR_KISA, epostaServisiHazir, type Lead, type LeadDurum, type LeadTur } from './tipler';
+import { SABLONLAR, SABLON_GRUPLARI, bosAlanlar, type Sablon } from './eposta-sablonlari';
 import { alan, bildir, bos, boyutla, csvIndir, doldur, dugme, el, hataGoster, hataKutu, iskelet, ikon, kimlik, odakTuzagi, onayla, onceYaz, pencere, rozet, tarihSaat } from '../panel-ortak/ui';
 
 export const DURUM_SINIF: Record<LeadDurum, string> = {
@@ -22,96 +23,76 @@ const ALAN_AD: Record<string, string> = {
 };
 const DIL_AD = { tr: 'Türkçe', en: 'İngilizce', ar: 'Arapça' };
 
-// ---------- e-posta şablonları ({ad}, {firma} yer tutucuları; alıcının diline göre TR/EN) ----------
-type Sablon = { ad: string; turler: LeadTur[] | 'hepsi'; tr: [string, string]; en: [string, string] };
-const IMZA_TR = '\n\nSaygılarımızla,\nRıhven ekibi';
-const IMZA_EN = '\n\nKind regards,\nThe Rıhven team';
-export const SABLONLAR: Sablon[] = [
-  {
-    ad: 'Demo talebi: teşekkür ve randevu',
-    turler: ['acente'],
-    tr: ['Rıhven demo talebiniz', 'Merhaba {ad},\n\n{firma} adına ilettiğiniz demo talebi için teşekkür ederiz. Acente panelimizi size canlı olarak göstermek isteriz. Size uygun bir gün ve saati bu e-postaya yanıt vererek bildirebilir misiniz?' + IMZA_TR],
-    en: ['Your Rıhven demo request', 'Hello {ad},\n\nThank you for your demo request on behalf of {firma}. We would love to show you our agency panel live. Could you reply with a day and time that suits you?' + IMZA_EN],
-  },
-  {
-    ad: 'Esnaf başvurusu: alındı',
-    turler: ['esnaf'],
-    tr: ['Esnaf başvurunuz alındı', 'Merhaba {ad},\n\n{firma} için yaptığınız anlaşmalı esnaf başvurusu elimize ulaştı. Ekibimiz başvurunuzu inceleyip kısa süre içinde sizinle iletişime geçecek.' + IMZA_TR],
-    en: ['We have received your merchant application', 'Hello {ad},\n\nWe have received your partner merchant application for {firma}. Our team will review it and get back to you shortly.' + IMZA_EN],
-  },
-  {
-    ad: 'Esnaf başvurusu: onaylandı',
-    turler: ['esnaf'],
-    tr: ['Esnaf başvurunuz onaylandı', 'Merhaba {ad},\n\n{firma} için yaptığınız başvuru onaylandı. Dükkan kodunuz ve giriş bilgileriniz ayrıca iletilecek. Rıhven ailesine hoş geldiniz.' + IMZA_TR],
-    en: ['Your merchant application is approved', 'Hello {ad},\n\nYour application for {firma} has been approved. Your shop code and sign-in details will be sent separately. Welcome to Rıhven.' + IMZA_EN],
-  },
-  {
-    ad: 'Rehber başvurusu: alındı',
-    turler: ['rehber'],
-    tr: ['Rehber başvurunuz alındı', 'Merhaba {ad},\n\nRehberlik başvurunuz ve belgeniz elimize ulaştı. İnceleme tamamlanınca sizinle iletişime geçeceğiz.' + IMZA_TR],
-    en: ['We have received your guide application', 'Hello {ad},\n\nWe have received your guide application and document. We will contact you once the review is complete.' + IMZA_EN],
-  },
-  {
-    ad: 'Full Umre: ön görüşme',
-    turler: ['full_umre'],
-    tr: ['Full Umre Paketi başvurunuz', 'Merhaba {ad},\n\nFull Umre Paketi başvurunuz için teşekkür ederiz. Tarih, kişi sayısı ve konaklama tercihlerinizi netleştirmek için sizi telefonla arayacağız. Dilerseniz bu e-postaya uygun olduğunuz saatleri yazabilirsiniz.' + IMZA_TR],
-    en: ['Your Full Umrah Package application', 'Hello {ad},\n\nThank you for applying for the Full Umrah Package. We will call you to confirm dates, number of travellers and accommodation preferences. You may also reply with times that suit you.' + IMZA_EN],
-  },
-  {
-    ad: 'Destek: yanıt',
-    turler: ['destek'],
-    tr: ['Destek talebiniz hakkında', 'Merhaba {ad},\n\nBize yazdığınız için teşekkür ederiz.\n\n' + IMZA_TR.trim()],
-    en: ['About your support request', 'Hello {ad},\n\nThank you for contacting us.\n\n' + IMZA_EN.trim()],
-  },
-  {
-    ad: 'Hesap silme: tamamlandı',
-    turler: ['silme'],
-    tr: ['Hesap silme talebiniz tamamlandı', 'Merhaba {ad},\n\nHesap silme talebiniz işleme alındı ve hesabınıza bağlı kişisel veriler silindi. Yasal saklama yükümlülüğü olan kayıtlar yasal süre sonunda silinecektir.' + IMZA_TR],
-    en: ['Your account deletion request is complete', 'Hello {ad},\n\nYour account deletion request has been processed and the personal data linked to your account has been deleted. Records we are legally required to keep will be deleted at the end of the statutory period.' + IMZA_EN],
-  },
-  { ad: 'Boş', turler: 'hepsi', tr: ['', 'Merhaba {ad},\n\n' + IMZA_TR.trim()], en: ['', 'Hello {ad},\n\n' + IMZA_EN.trim()] },
-];
+// ---------- e-posta gönderme penceresi (şablonlar: eposta-sablonlari.ts) ----------
 // Değiştirme işlevle yapılır: addaki $& / $$ gibi diziler özel anlam taşımasın.
 const yerTut = (s: string, l: Lead) => s.replace(/\{ad\}/g, () => l.ad.split(' ')[0] || l.ad).replace(/\{firma\}/g, () => l.firma || (l.dil === 'tr' ? 'işletmeniz' : 'your company'));
+export const GECERLI_EPOSTA = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-/** Tek ya da çok alıcıya e-posta: kuyruğa yaz (sunucu gönderir); tek alıcıda e-posta uygulamasında açma seçeneği. */
+/** Panelde e-posta yalnız bir kişi/kayıt için açılırken kullanılan boş başvuru kaydı. */
+export const kisiKaydi = (o: { ad: string; eposta: string; firma?: string; tur?: LeadTur; dil?: Lead['dil'] }): Lead => ({
+  id: '', tur: o.tur ?? 'destek', durum: 'yeni', ad: o.ad || o.eposta, eposta: o.eposta, telefon: '', firma: o.firma ?? '', sehir: '', mesaj: '',
+  alanlar: {}, dil: o.dil ?? 'tr', okundu: true, atanan_uid: '', atanan_ad: '', son_islem: '', created_at: null, updated_at: null,
+});
+
+/** Tek ya da çok alıcıya e-posta: servis bağlıysa hemen gönderir, değilse kuyruğa alır. Her gönderim E-posta > Geçmiş'te kalır. */
 export function epostaPenceresi(b: Baglam, leads: Lead[], bitince?: () => void) {
-  const alicilar = leads.filter((l) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(l.eposta));
+  const alicilar = leads.filter((l) => GECERLI_EPOSTA.test(l.eposta));
   if (!alicilar.length) return bildir('Seçilenlerde geçerli e-posta adresi yok.', 'hata');
-  const turler = new Set(alicilar.map((l) => l.tur));
-  const uygun = SABLONLAR.filter((s) => s.turler === 'hepsi' || s.turler.some((t) => turler.has(t)));
-  const sablonSec = el('select', {}, uygun.map((s, i) => el('option', { value: String(i) }, s.ad)));
+  b.veri.epostaServisi().catch(() => null).then((servis) => epostaPenceresiAc(b, leads, alicilar, epostaServisiHazir(servis), bitince));
+}
+
+function epostaPenceresiAc(b: Baglam, leads: Lead[], alicilar: Lead[], bagli: boolean, bitince?: () => void) {
+  const turler = new Set(alicilar.filter((l) => l.id).map((l) => l.tur));
+  const onerilen = SABLONLAR.filter((s) => s.onerilen?.some((t) => turler.has(t)));
+  const secenek = (s: Sablon) => el('option', { value: s.id }, s.ad);
+  const sablonSec = el(
+    'select',
+    {},
+    onerilen.length ? el('optgroup', { label: 'Önerilen' }, onerilen.map(secenek)) : null,
+    SABLON_GRUPLARI.map((g) => el('optgroup', { label: g }, SABLONLAR.filter((s) => s.grup === g).map(secenek))),
+  );
+  sablonSec.value = onerilen[0]?.id ?? 'talep-alindi';
   const ornek = alicilar[0];
-  const ingilizce = ornek.dil !== 'tr';
   const dilSec = el('select', {}, el('option', { value: 'tr' }, 'Türkçe'), el('option', { value: 'en' }, 'English'));
-  dilSec.value = ingilizce ? 'en' : 'tr';
+  dilSec.value = ornek.dil !== 'tr' ? 'en' : 'tr';
   const konu = el('input', { type: 'text', maxlength: '200' });
   const govde = el('textarea', { rows: '12', maxlength: '20000' });
+  const uyari = el('p', { class: 'yn-uyari', hidden: true });
+  const bosGoster = () => {
+    const eksik = bosAlanlar(`${konu.value}\n${govde.value}`);
+    uyari.hidden = !eksik.length;
+    uyari.textContent = eksik.length ? `Doldurmanız gereken alanlar: ${eksik.join(', ')}` : '';
+  };
   const uygula = () => {
-    const s = uygun[Number(sablonSec.value)];
-    const [k, g] = s[dilSec.value as 'tr' | 'en'];
-    konu.value = k;
-    govde.value = g;
+    const s = SABLONLAR.find((x) => x.id === sablonSec.value) ?? SABLONLAR[0];
+    [konu.value, govde.value] = s[dilSec.value as 'tr' | 'en'];
     boyutla(govde);
+    bosGoster();
   };
   sablonSec.onchange = uygula;
   dilSec.onchange = uygula;
-  uygula();
+  const durum = el('p', { class: 'yn-ipucu', 'aria-live': 'polite' });
   const icerik = el(
     'div',
     { class: 'yn-form' },
     el('div', { class: 'yn-alici' }, ikon('kullanici', 16), alicilar.length === 1 ? el('bdi', {}, `${ornek.ad} <${ornek.eposta}>`) : `${alicilar.length} alıcı (her birine ayrı e-posta, {ad} ve {firma} kişiye göre dolar)`),
     leads.length > alicilar.length ? el('p', { class: 'yn-uyari' }, `${leads.length - alicilar.length} kayıtta geçerli e-posta yok, atlandı.`) : null,
-    el('div', { class: 'yn-ikili' }, alan('Şablon', sablonSec), alan('Dil', dilSec)),
+    el('div', { class: 'yn-ikili' }, alan('Hazır şablon', sablonSec), alan('Dil', dilSec)),
     alan('Konu', konu),
-    alan('İleti', govde, '{ad} alıcının adına, {firma} firma adına dönüşür.'),
-    el('p', { class: 'yn-ipucu' }, 'Kuyruğa alınan e-postaları sunucu (umre-api) dakikada bir gönderir. Sunucu kurulana kadar kuyrukta bekler; tek alıcıda "E-posta uygulamasında aç" ile hemen gönderebilirsiniz.'),
+    alan('İleti', govde, '{ad} alıcının adına, {firma} firma adına dönüşür. Köşeli parantezli yerleri ([tarih] gibi) doldurun.'),
+    uyari,
+    bagli
+      ? el('p', { class: 'yn-ipucu' }, 'E-posta servisi bağlı: "Gönder" dediğinizde e-posta hemen gider ve E-posta > Geçmiş\'e kaydedilir.')
+      : el('p', { class: 'yn-uyari' }, 'E-posta servisi henüz bağlı değil: e-posta kuyruğa alınır, servis bağlanınca E-posta > "Kuyruktakileri gönder" ile gider.'),
+    durum,
   );
-  govde.oninput = () => boyutla(govde);
+  uygula();
+  govde.oninput = () => (boyutla(govde), bosGoster());
+  konu.oninput = bosGoster;
   const tekSatir = (x: string) => x.replace(/[\r\n\u2028\u2029]+/g, ' ').trim();
   const kisisel = (l: Lead) => ({ kime: tekSatir(l.eposta), kime_ad: tekSatir(l.ad), konu: tekSatir(yerTut(konu.value.trim(), l)), govde: yerTut(govde.value, l), lead_id: l.id });
   const dugmeler: Parameters<typeof pencere>[2] = [{ metin: 'Vazgeç' }];
-  if (alicilar.length === 1) {
+  if (!bagli && alicilar.length === 1) {
     dugmeler.push({
       metin: 'E-posta uygulamasında aç',
       tik: async () => {
@@ -123,18 +104,25 @@ export function epostaPenceresi(b: Baglam, leads: Lead[], bitince?: () => void) 
       },
     });
   }
+  const n = alicilar.length;
   dugmeler.push({
-    metin: alicilar.length === 1 ? 'Kuyruğa al' : `${alicilar.length} e-postayı kuyruğa al`,
+    metin: bagli ? (n === 1 ? 'Gönder' : `${n} kişiye gönder`) : n === 1 ? 'Kuyruğa al' : `${n} e-postayı kuyruğa al`,
     tur: 'ana',
     tik: async () => {
       if (!konu.value.trim() || !govde.value.trim()) throw new Error('Konu ve ileti boş olamaz');
-      if (alicilar.length > 1 && !(await onayla(`${alicilar.length} kişiye e-posta kuyruğa alınacak. Devam edilsin mi?`, 'Kuyruğa al'))) return false;
-      const n = await b.veri.epostaKuyruga(alicilar.map(kisisel));
-      bildir(`${n} e-posta kuyruğa alındı.`);
+      const bos = bosAlanlar(`${konu.value}\n${govde.value}`);
+      if (bos.length && !(await onayla(`Doldurulmamış alanlar var: ${bos.join(', ')}. Yine de gönderilsin mi?`, 'Yine de gönder'))) return false;
+      if (n > 1 && !(await onayla(`${n} kişiye ayrı ayrı e-posta ${bagli ? 'gönderilecek' : 'kuyruğa alınacak'}. Devam edilsin mi?`, bagli ? 'Gönder' : 'Kuyruğa al'))) return false;
+      durum.textContent = bagli ? `Gönderiliyor… 0/${n}` : 'Kuyruğa alınıyor…';
+      const r = await b.veri.epostaGonder(alicilar.map(kisisel), (i, t) => (durum.textContent = `Gönderiliyor… ${i}/${t}`));
+      if (r.kuyrukta && r.ilkHata) bildir(`${r.gonderildi} gönderildi, ${r.kuyrukta} kuyrukta kaldı${r.hata ? `, ${r.hata} gönderilemedi` : ''}. ${r.ilkHata}`, 'hata');
+      else if (r.kuyrukta) bildir(`${r.kuyrukta} e-posta kuyruğa alındı. Servis bağlanınca gönderilir.`, 'bilgi');
+      else if (!r.hata) bildir(n === 1 ? `E-posta gönderildi: ${ornek.eposta}` : `${r.gonderildi} e-posta gönderildi.`);
+      else bildir(`${r.gonderildi} gönderildi, ${r.hata} gönderilemedi. ${r.ilkHata} (E-posta > Geçmiş'ten yeniden deneyebilirsiniz.)`, 'hata');
       bitince?.();
     },
   });
-  pencere(alicilar.length === 1 ? 'E-posta gönder' : 'Toplu e-posta', icerik, dugmeler, true);
+  pencere(n === 1 ? 'E-posta gönder' : 'Toplu e-posta', icerik, dugmeler, true);
 }
 
 
