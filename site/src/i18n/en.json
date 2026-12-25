@@ -172,9 +172,9 @@
     "gonderiliyor": "Sending…",
     "basari": "Your request has been received. Our team will contact you shortly.",
     "hata": "It could not be sent right now. Please try again later or reach us through the Support page.",
-    "kvkkOnay1": "I have read the ",
+    "kvkkOnay1": "Personal data in your application is processed under the ",
     "kvkkBag": "Personal Data Notice",
-    "kvkkOnay2": " and agree to the processing of my personal data for this request.",
+    "kvkkOnay2": " only to assess your application.",
     "secin": "Select",
     "zorunluNot": "Fields marked * are required."
   }

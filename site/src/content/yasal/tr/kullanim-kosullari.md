@@ -1,56 +1,67 @@
-Rıhven mobil uygulamasını ("Uygulama") ve bu web sitesini kullanarak aşağıdaki koşulları kabul etmiş olursunuz. Lütfen dikkatle okuyun.
+Bu Kullanım Koşulları, HEKZAPOT SOFTWARE ("Şirket", "Rıhven") tarafından sunulan Rıhven mobil uygulamasının ("Uygulama") ve bu web sitesinin kullanımına ilişkin kuralları düzenler. Uygulamayı kullanarak bu koşulları kabul etmiş olursunuz. Kişisel verileriniz [Gizlilik Politikası](../gizlilik/) ve [KVKK Aydınlatma Metni](../kvkk/)'ne göre işlenir.
 
-## 1. Taraflar ve hizmet
+## 1. Hizmet
 
-Uygulama, yukarıda bilgileri yer alan şirket ("Şirket") tarafından sunulur. Uygulama; dualar, Kur'an-ı Kerim, ezan vakitleri, kıble, gezilecek yerler, sesli rehber, Aile Takibi, grup haritası ve telsiz gibi umre rehberliği hizmetleri sağlar.
+Uygulama; dualar, Kur'an-ı Kerim, ezan vakitleri, kıble, Mekke ve Medine rehberi, sesli rehber, tercüman, Aile Takibi, Arkadaş Takibi, SOS, mesajlaşma, grup telsizi, Toplu Hatim ve esnaf indirimleri gibi umre rehberliği hizmetleri sunar. Bazı özellikler ücretli paketlere veya anlaşmalı acentelere özeldir.
 
 ## 2. Hesap
 
-- Bireysel kullanıcılar Google hesabıyla giriş yapar. Acenteyle seyahat edenlerin hesabı acente tarafından oluşturulabilir ve PIN ile giriş yapılır.
-- Hesap bilgilerinizin doğruluğundan ve PIN'inizin gizliliğinden siz sorumlusunuz.
+- Bireysel hesaplar **18 yaş ve üzeri** kişiler içindir ve Google veya Apple hesabıyla açılır.
+- Acenteyle seyahat edenlerin hesabını acente açar; giriş Kullanıcı ID ve PIN ile yapılır. İlk PIN'in ilk girişte değiştirilmesi zorunludur.
+- Hesap bilgilerinizin doğruluğundan ve PIN/şifrenizin gizliliğinden siz sorumlusunuz. Hesabınızın izinsiz kullanıldığını fark ederseniz hemen bize bildirin.
 - Hesabınızı istediğiniz zaman [silebilirsiniz](../../hesap-silme/).
 
 ## 3. Dini içerik
 
-Uygulamadaki dini bilgiler rehberlik amaçlıdır; **fetva yerine geçmez**. İbadetlerinizle ilgili hükümler için ehil bir din görevlisine danışın. Ezan vakitleri ve kıble yönü hesaplamaya dayanır; cihazınızın konum ve pusula doğruluğuna göre küçük farklar olabilir.
+Uygulamadaki dini bilgiler rehberlik amaçlıdır; **fetva yerine geçmez**. Farklı mezheplerin görüşleri belirtildiği yerlerde ayrıca not edilmiştir. İbadetlerinizle ilgili hükümler için ehil bir din görevlisine danışın. Ezan vakitleri ve kıble yönü hesaplamaya dayanır; cihazınızın konum ve pusula doğruluğuna göre küçük farklar olabilir.
 
-## 4. Paketler ve ödeme
+## 4. Dijital paketler
 
-- Temel özellikler ücretsizdir. **Umre Paketi** ve **Aile / Arkadaş Paketi** satın alındığı andan itibaren 30 gün geçerlidir ve **otomatik yenilenmez**.
-- Uygulama içi satın almalar Google Play veya App Store kurallarına tabidir; iade talepleri ilgili mağazanın süreciyle değerlendirilir.
-- **Full Umre Paketi** fiziksel hizmet (uçak, vize, otel, yemek, ulaşım, eSIM) içerir; başvuru, yönetici onayı ve tarih belirleme sonrasında satılır. Bu paketin satış, iptal ve iade koşulları ayrıca düzenlenecek mesafeli satış sözleşmesi ve ön bilgilendirme formunda yer alır.
+- Temel özellikler ücretsizdir. **Umre Paketi** ve **Aile / Arkadaş Paketi** satın alındığı anda etkinleşir, 30 gün geçerlidir ve **otomatik yenilenmez**.
+- Satın alma Google Play veya App Store üzerinden yapılır ve ilgili mağazanın kurallarına tabidir; ödeme ve iade talepleri mağazanın süreciyle değerlendirilir.
+- Paketler elektronik ortamda anında ifa edilen hizmetlerdir. Mesafeli Sözleşmeler Yönetmeliği'nin 15. maddesi uyarınca, satın alma sırasında paketin hemen etkinleşeceğini onaylamanızla **cayma hakkı kullanılamaz**. Teknik bir sorun nedeniyle paket açılmazsa bize başvurabilirsiniz.
 - Anlaşmalı bir acenteyle seyahat ediyorsanız ücretli özellikler acenteniz tarafından sunulabilir.
 
-## 5. Kullanım kuralları
+## 5. Seyahat paketi (Full Umre)
+
+Uçak, vize, konaklama ve ulaşım içeren seyahat paketleri, umre organizasyonu yapmaya yetkili **seyahat acenteleri** tarafından düzenlenir ve satılır. Rıhven bu taleplerinizi yetkili acenteye iletir. Sözleşme tarafı, fiyat, ödeme, iptal ve iade koşulları; seyahat öncesinde size verilecek ön bilgilendirme formunda ve paket tur sözleşmesinde, düzenleyen acentenin bilgileriyle birlikte yer alır.
+
+## 6. Kullanım kuralları
 
 Uygulamayı kullanırken:
 
 - Başkalarının konumunu onların bilgisi ve rızası olmadan takip etmeye çalışmayacağınızı,
-- Grup telsizi ve mesajlarda hakaret, taciz, yanıltıcı veya hukuka aykırı içerik paylaşmayacağınızı,
+- Mesajlar, telsiz, Toplu Hatim ve değerlendirmelerde hakaret, taciz, nefret söylemi, yanıltıcı, müstehcen veya hukuka aykırı içerik paylaşmayacağınızı,
+- SOS düğmesini gerçek bir acil durum dışında kullanmayacağınızı,
+- Esnaf indirimlerini ve kuponları kötüye kullanmayacağınızı,
 - Uygulamanın güvenliğini bozacak, tersine mühendislik yapacak veya otomatik araçlarla aşırı yük oluşturacak girişimlerde bulunmayacağınızı
 
-kabul edersiniz. Bu kurallara aykırılıkta Şirket hesabı askıya alabilir veya kapatabilir.
+kabul edersiniz. İçerikleri Uygulamadaki **Şikâyet et** ve **Engelle** seçenekleriyle bildirebilirsiniz. Kurallara aykırı içerik kaldırılabilir; ağır veya tekrarlanan aykırılıkta hesap askıya alınabilir veya kapatılabilir.
 
-## 6. Konum ve güvenlik özellikleri
+## 7. Konum ve güvenlik özellikleri
 
-Konum, Aile Takibi ve telsiz özellikleri yardımcı araçlardır; internet bağlantısı, cihaz pili ve GPS doğruluğuna bağlıdır. Acil durumlarda yalnız bu özelliklere güvenmeyin; yetkililere ve acentenize başvurun.
+SOS, konum, Aile Takibi, Arkadaş Takibi ve telsiz yardımcı araçlardır; internet bağlantısı, Bluetooth, cihaz pili ve GPS doğruluğuna bağlıdır. **Acil durumlarda yalnız bu özelliklere güvenmeyin;** yetkililere (Suudi Arabistan'da 911), acentenize ve rehberinize başvurun.
 
-## 7. Fikri mülkiyet
+## 8. Acenteler, rehberler ve esnaf
 
-Uygulamanın tasarımı, yazılımı, sesli rehber kayıtları ve metinleri Şirkete veya lisans verenlerine aittir. İzinsiz kopyalanamaz, çoğaltılamaz.
+Acente, rehber ve esnaf hesapları bu koşulların yanında Şirketle yapılan ayrı iş ortaklığı sözleşmelerine tabidir. Acenteler, Uygulamaya girdikleri yolcu verileri bakımından veri sorumlusudur ve yolcularını aydınlatmakla yükümlüdür.
 
-## 8. Sorumluluğun sınırlandırılması
+## 9. Fikri mülkiyet
 
-Şirket, hizmeti makul özenle sunar; ancak kesintisiz veya hatasız çalışmayı garanti etmez. Üçüncü taraf hizmetlerindeki (mağaza, ödeme, harita, internet) aksaklıklardan doğan zararlardan, kanunun izin verdiği ölçüde sorumlu değildir.
+Uygulamanın tasarımı, yazılımı, sesli rehber kayıtları ve metinleri Şirkete veya lisans verenlerine aittir. İzinsiz kopyalanamaz, çoğaltılamaz. Kur'an meali, hadis ve harita gibi üçüncü taraf içerikler kendi lisanslarına tabidir.
 
-## 9. Değişiklikler
+## 10. Sorumluluğun sınırlandırılması
 
-Şirket bu koşulları güncelleyebilir. Güncel metin bu sayfada yayımlanır; önemli değişiklikler uygulamada duyurulur.
+Şirket hizmeti makul özenle sunar; ancak kesintisiz veya hatasız çalışmayı garanti etmez. Üçüncü taraf hizmetlerindeki (mağaza, harita, internet, telefon servisleri) aksaklıklardan doğan zararlardan, kanunun izin verdiği ölçüde sorumlu değildir. Bu sınırlama, Şirketin kast veya ağır ihmalinden doğan sorumluluğunu ve tüketicilerin kanundan doğan haklarını kısıtlamaz.
 
-## 10. Uygulanacak hukuk
+## 11. Değişiklikler
 
-Bu koşullar Türkiye Cumhuriyeti hukukuna tabidir. Uyuşmazlıklarda tüketici hakem heyetleri ve tüketici mahkemeleri yetkilidir.
+Şirket bu koşulları güncelleyebilir. Güncel metin bu sayfada yayımlanır ve üstteki tarih güncellenir; önemli değişiklikler Uygulamada duyurulur.
 
-## 11. İletişim
+## 12. Uygulanacak hukuk ve uyuşmazlıklar
 
-Sorularınız için [Destek](../../destek/) sayfasındaki kanalları kullanabilirsiniz.
+Bu koşullar Türkiye Cumhuriyeti hukukuna tabidir. Tüketici uyuşmazlıklarında, parasal sınırlar dahilinde tüketici hakem heyetleri, aşan durumlarda tüketici mahkemeleri yetkilidir.
+
+## 13. İletişim
+
+HEKZAPOT SOFTWARE, Bahçesaray Mahallesi, Necmettin Erbakan Bulvarı No: 13/2, Merkez / Aksaray. Sorularınız için [Destek](../../destek/) sayfasındaki kanalları kullanabilirsiniz.

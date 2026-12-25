@@ -72,15 +72,10 @@ const kimlik = `f-${tur}`;
   {
     kvkk && (
       <div class="mt-5">
-        <label class="flex cursor-pointer items-start gap-3 text-[15px] leading-relaxed text-emerald-900">
-          <input
-            type="checkbox"
-            name="kvkk"
-            value="evet"
-            required
-            aria-describedby={`${kimlik}-kvkk-hata`}
-            class="mt-1 h-5 w-5 shrink-0 rounded border-krem-cizgi accent-emerald-600"
-          />
+        <!-- Aydınlatma bilgisi (onay değil): başvuru sözleşme öncesi işlemdir (KVKK md. 5/2-c), rıza istenmez.
+             Sunucu `kvkk` alanını "aydınlatma gösterildi" kaydı olarak bekler. -->
+        <input type="hidden" name="kvkk" value="true" />
+        <p class="flex items-start gap-3 text-[15px] leading-relaxed text-emerald-900">
           <span>
             {t('form.kvkkOnay1')}
             <a href={yol(dil, '/yasal/kvkk')} target="_blank" rel="noopener" class="font-medium text-emerald-600 underline underline-offset-2">
@@ -88,8 +83,7 @@ const kimlik = `f-${tur}`;
             </a>
             {t('form.kvkkOnay2')}
           </span>
-        </label>
-        <p id={`${kimlik}-kvkk-hata`} data-hata-icin="kvkk" class="mt-1 text-sm font-medium text-hata" hidden />
+        </p>
       </div>
     )
   }

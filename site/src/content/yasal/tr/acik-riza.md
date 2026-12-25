@@ -1,30 +1,42 @@
-[KVKK Aydınlatma Metni](../kvkk/)'ni okudum ve anladım. Aşağıdaki işlemler için **özgür irademle açık rıza veriyorum**. Rızamı uygulama ayarlarından veya telefonumun izin ayarlarından istediğim zaman geri alabileceğimi; geri almanın yalnız ilgili özelliği durduracağını ve önceki işlemleri etkilemeyeceğini biliyorum.
+Bu metin, [KVKK Aydınlatma Metni](../kvkk/)'nde açık rızaya dayandığı belirtilen işlemleri anlatır. Uygulama her rızayı **ayrı ayrı**, ilgili özellik ilk kullanıldığında sorar. Her birini ayrıca kabul veya reddedebilirsiniz.
 
-Uygulama her rızayı **ayrı ayrı** ve yalnız ilgili özelliği ilk kullandığınızda sorar. Rıza vermemeniz uygulamanın diğer özelliklerini kullanmanıza engel değildir.
+- Rıza vermemeniz, Uygulamanın o özellik dışındaki bölümlerini kullanmanıza engel değildir.
+- Rızanızı istediğiniz zaman Uygulamadan, telefon ayarlarından veya KVKK iletişim adreslerine yazarak geri alabilirsiniz. Geri alma ileriye dönük sonuç doğurur.
+- Verdiğiniz rıza, tarih ve metin sürümüyle birlikte kaydedilir.
 
-## 1. Konum verisi
+## 1. Konum paylaşımı
 
-- **Ne işlenir:** Cihazınızın anlık konumu; paylaşımı açtığınızda uygulama kapalıyken de (arka planda) konumunuz.
-- **Amaç:** Aile Takibi bağlantısı, acentenizin veya grubunuzun canlı haritası, kayıp/uzaklaşma durumunda size ulaşılması.
-- **Kimler görür:** Yalnız sizin oluşturduğunuz Aile Takibi bağlantısına sahip kişiler, grubunuzun üyeleri ve (acenteli yolculukta) acentenizin yetkili görevlileri.
-- **Süre:** Paylaşım açık olduğu sürece; kayıtlar yolculuk ve paket süresi bitince silinir.
-- **Geri alma:** Profil > Konum Takibi bölümünden tek dokunuşla veya telefon ayarlarından.
+> Konumumun, paylaşımı açtığım süre boyunca, uygulama kapalıyken de (arka planda) işlenmesine ve seçtiğim kişilerle paylaşılmasına açık rıza veriyorum.
 
-## 2. Adımsayar (sağlık niteliği taşıyabilecek veri)
+- **Ne işlenir:** Telefonunuzun konumu; paylaşım açıkken uygulama kapalı olsa da. Son 7 günün konum geçmişi.
+- **Amaç:** Aile Takibi bağlantısı, Arkadaş Takibi, acentenizin ve kafilenizin canlı haritası, kaybolma veya uzaklaşma durumunda size ulaşılması.
+- **Kimler görür:** Konum paylaştığınız arkadaşlarınız, Aile Takibi bağlantısını verdiğiniz kişiler ve (acenteli yolculukta) acentenizin ve rehberinizin yetkili görevlileri.
+- **İnternet yokken:** Konum, Bluetooth ve yerel ağ üzerinden yakındaki arkadaşlarınızın telefonlarına uçtan uca şifreli olarak iletilir.
+- **Süre:** Son konum paylaşım açık olduğu sürece tutulur; geçmiş 7 gün sonra silinir.
+- **Geri alma:** Profil > Konum Takibi bölümünden tek dokunuşla veya telefon ayarlarından konum iznini kaldırarak.
+
+## 2. SOS
+
+> SOS düğmesine bastığımda konumumun acenteme ve konum paylaştığım arkadaşlarıma iletilmesine; internet yoksa yakındaki Rıhven kullanıcılarının telefonları üzerinden şifreli olarak aktarılmasına açık rıza veriyorum.
+
+- **Ne işlenir:** SOS anındaki konumunuz, adınız ve SOS zamanı.
+- **Amaç:** Acil durumda size en kısa sürede ulaşılması.
+- **Süre:** Aktarım kayıtları 24 saat sonra silinir.
+
+## 3. Dini inanca ilişkin bilgi
+
+> Umre yolculuğumla ve ibadet özelliklerini kullanmamla ilgili bilgilerin dini inancıma ilişkin bilgi gösterebileceğini biliyorum ve bu bilgilerin hizmetin sunulması amacıyla işlenmesine açık rıza veriyorum.
+
+- **Ne işlenir:** Umre yolculuğu ve kafile bilgileri; Toplu Hatim üyeliği; kayıtlı zikirler gibi ibadet özelliklerinin kullanımı.
+- **Amaç:** Umre rehberliği ve ibadet özelliklerinin size sunulması.
+- **Paylaşım:** Reklam veya profil çıkarma amacıyla kimseyle paylaşılmaz.
+
+## 4. Adımsayar
 
 *Bu özellik henüz sunulmamaktadır; sunulduğunda rızanız ayrıca istenir.*
 
-- **Ne işlenir:** Telefonunuzun hareket sensöründen elde edilen adım sayısı.
-- **Amaç:** Günlük adım takibi.
-- **Nerede:** Cihazınızda hesaplanır; sunucuya yalnız özet bilgi (günlük toplam) gönderilebilir.
+> Telefonumun hareket sensöründen adım sayımın işlenmesine açık rıza veriyorum.
+
+- **Ne işlenir:** Adım sayısı (sağlık verisi niteliği taşıyabilir).
+- **Nerede:** Cihazınızda hesaplanır; sunucuya yalnız günlük toplam gönderilebilir.
 - **Geri alma:** Adımsayarı kapatarak veya telefon ayarlarından "Fiziksel aktivite" iznini kaldırarak.
-
-## 3. Yurt dışına aktarım
-
-- **Ne:** Hesap, iletişim, konum ve kullanım verileriniz.
-- **Kime:** Uygulamanın altyapısını sağlayan Google Firebase ve gerçek zamanlı ses altyapısı sağlayıcısı (sunucuları yurt dışında olabilir).
-- **Amaç:** Hizmetin çalışması, verinin güvenli saklanması.
-
-## 4. Rızanın kaydı
-
-Rızanızı geri almak veya bilgi almak için yukarıdaki KVKK iletişim adresine yazabilirsiniz.

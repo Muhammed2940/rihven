@@ -145,10 +145,11 @@ const dizin = [{ slug: VS_ID, text: t('yasal.veriSorumlusu'), sablon: true }, ..
                 <dt class="mt-1 font-semibold sm:mt-0">{t('yasal.unvan')}:</dt><dd>{SIRKET.unvan}</dd>
                 <dt class="mt-1 font-semibold sm:mt-0">{t('yasal.adres')}:</dt><dd>{SIRKET.adres}</dd>
                 <dt class="mt-1 font-semibold sm:mt-0">{t('yasal.vergi')}:</dt><dd>{SIRKET.vergiDairesiNo}</dd>
-                <dt class="mt-1 font-semibold sm:mt-0">{t('yasal.mersis')}:</dt><dd>{SIRKET.mersis}</dd>
+                {SIRKET.mersis && <><dt class="mt-1 font-semibold sm:mt-0">{t('yasal.mersis')}:</dt><dd>{SIRKET.mersis}</dd></>}
                 <dt class="mt-1 font-semibold sm:mt-0">{t('yasal.iletisim')}:</dt>
                 <dd class="min-w-0 break-all">
                   <a class="font-medium text-emerald-700 underline underline-offset-2" href={`mailto:${SIRKET.kvkkEposta}`} dir="ltr">{SIRKET.kvkkEposta}</a>
+                  {SIRKET.kvkkEposta2 && <><br /><a class="font-medium text-emerald-700 underline underline-offset-2" href={`mailto:${SIRKET.kvkkEposta2}`} dir="ltr">{SIRKET.kvkkEposta2}</a></>}
                 </dd>
               </dl>
             </div>

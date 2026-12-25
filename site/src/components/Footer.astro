@@ -44,8 +44,8 @@ const yil = new Date().getFullYear();
       </div>
       <p class="mt-4 leading-relaxed">
         {SIRKET.unvan}<br />
-        {SIRKET.adres}<br />
-        MERSİS: <span dir="ltr">{SIRKET.mersis}</span>
+        {SIRKET.adres}
+        {SIRKET.mersis && <><br />MERSİS: <span dir="ltr">{SIRKET.mersis}</span></>}
       </p>
     </div>
     {

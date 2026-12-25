@@ -1,45 +1,99 @@
-Bu aydınlatma metni, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun ("KVKK") 10. maddesi ve Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ uyarınca, yukarıda bilgileri yer alan **veri sorumlusu** tarafından hazırlanmıştır.
+Bu aydınlatma metni, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun ("KVKK") 10. maddesi ve Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ uyarınca, Rıhven mobil uygulamasını ("Uygulama") ve web sitesini kullananlar için, yukarıda bilgileri yer alan **veri sorumlusu** HEKZAPOT SOFTWARE ("Rıhven", "biz") tarafından hazırlanmıştır.
 
-## 1. İşlenen kişisel veri kategorileri
+Bu metin bilgilendirme amaçlıdır; sizden onay istemez. Açık rızanıza dayanan işlemler [Açık Rıza Metni](../acik-riza/)'nde ayrıca ve her biri ayrı olarak sorulur.
 
-- **Kimlik:** Ad, soyad; acente kaydında T.C. kimlik / pasaport numarası.
-- **İletişim:** E-posta, telefon.
-- **Görsel:** Google hesabınızdaki profil fotoğrafı; esnaf hesaplarında işletme görseli.
-- **Konum:** Konum paylaşımını açtığınızda anlık ve arka plan konumu.
-- **Ses:** Grup telsizinde konuşurken anlık ses (saklanmaz).
-- **Sağlık niteliği taşıyabilecek veri:** Adımsayar özelliği sunulduğunda adım sayısı.
-- **Müşteri işlem:** Paket, satın alma, destek talepleri.
-- **İşlem güvenliği:** Giriş kayıtları, cihaz bilgisi, hata kayıtları.
-- **Yolculuk:** Otel, oda, konaklama tarihleri, grup bilgisi.
+## 1. Kimlerin verisi işlenir
 
-## 2. İşleme amaçları
+- **Bireysel kullanıcılar:** Uygulamaya Google veya Apple hesabıyla giriş yapanlar.
+- **Acenteyle seyahat edenler:** Hesabı anlaşmalı bir acente tarafından açılan misafirler (Kullanıcı ID ve PIN ile giriş).
+- **Rehberler, acente yetkilileri ve esnaf:** Uygulamada yönetim veya işletme hesabı olanlar.
+- **Başvuru yapanlar:** Web sitesindeki acente, esnaf ve rehber başvuru formlarını dolduranlar.
+- **Aile Takibi bağlantısını açanlar:** Kullanıcının paylaştığı bağlantıyla web sayfasında konum görüntüleyenler (bu kişilerden kişisel veri toplanmaz).
 
-- Üyelik ve hesabın yönetimi, kimlik doğrulama
-- Rehberlik hizmetlerinin sunulması (ezan vakti, kıble, gezilecek yerler, sesli rehber)
-- Acenteli yolculuklarda grup organizasyonu, canlı harita ve duyurular
-- Aile Takibi ve grup içi telsiz hizmetleri
-- Paket satışı, ödeme ve faturalandırma
-- Destek taleplerinin yanıtlanması
-- Bilgi güvenliğinin sağlanması, hataların giderilmesi
-- Yasal yükümlülüklerin yerine getirilmesi
+## 2. İşlenen kişisel veri kategorileri
 
-## 3. Hukuki sebepler (KVKK md. 5 ve 6)
+| Kategori | Veriler |
+|---|---|
+| Kimlik | Ad, soyad; acenteli kayıtta T.C. kimlik numarası; cinsiyet, doğum tarihi; Kullanıcı ID |
+| İletişim | E-posta, telefon |
+| Görsel | Google/Apple hesabındaki profil fotoğrafı; esnafın yüklediği işletme görseli |
+| Konum | Konum paylaşımı açıkken anlık konum ve uygulama kapalıyken arka plan konumu; son 7 güne ait konum geçmişi; SOS anındaki konum |
+| Yolculuk | Mekke ve Medine seferi, otel, oda, konaklama tarihleri, kafile ve rehber bilgisi |
+| Ses | Telsizde konuşurken anlık ses (kaydedilmez); Tercüman ve "Ayet dinle" özelliklerinde konuşmanın yazıya çevrilmesi |
+| Kullanıcı içeriği | Mesajlar, Toplu Hatim grup adı ve niyeti, işletme değerlendirmeleri, şikâyetler |
+| Müşteri işlem | Paket ve satın alma kayıtları, esnaf indirimleri, sadakat puanı ve harcama geçmişi, kupon kullanımı, destek ve silme talepleri |
+| İşlem güvenliği | Giriş kayıtları ve denemeleri, oturum bilgileri, cihaz ve uygulama sürümü, bildirim jetonu, çökme kayıtları, şüpheli işlem kayıtları |
+| Başvuru | Başvuru formundaki ad, kurum, iletişim bilgileri, yüklenen belgeler |
+| Özel nitelikli veri | Umre yolculuğu ve ibadet özelliklerinin kullanımı dini inancınıza ilişkin bilgi gösterebilir |
 
-- **Sözleşmenin kurulması ve ifası** (md. 5/2-c): hesap, paket ve rehberlik hizmetleri
-- **Hukuki yükümlülük** (md. 5/2-ç): fatura ve ödeme kayıtları
-- **Meşru menfaat** (md. 5/2-f): güvenlik, hata kayıtları
-- **Açık rıza** (md. 5/1 ve md. 6): konum (özellikle arka plan konumu ve Aile Takibi), adımsayar verisi ve yurt dışına aktarım. Ayrıntı: [Açık Rıza Metni](../acik-riza/)
+## 3. İşleme amaçları ve hukuki sebepler
 
-## 4. Toplama yöntemi
+| Amaç | Hukuki sebep (KVKK) |
+|---|---|
+| Hesabın açılması ve yönetimi, giriş, kimlik doğrulama | Sözleşmenin kurulması ve ifası (md. 5/2-c) |
+| Rehberlik hizmetleri: dualar, vakitler, kıble, gezilecek yerler, sesli rehber, tercüman | Sözleşmenin ifası (md. 5/2-c) |
+| Acenteli yolculukta kafile, otel, oda, program ve duyurular | Sözleşmenin ifası (md. 5/2-c); acentenin talimatıyla (bkz. md. 4) |
+| Konum paylaşımı: Aile Takibi, Arkadaş Takibi, kafile haritası, arka plan konumu | Açık rıza (md. 5/1) |
+| SOS: acil durumda konumun acenteye ve arkadaşlara iletilmesi | Açık rıza (md. 5/1); rıza veremeyecek durumdaki kişinin hayatının korunması için zorunluluk (md. 5/2-b) |
+| Mesajlaşma, telsiz, Toplu Hatim | Sözleşmenin ifası (md. 5/2-c) |
+| Paket satışı, mağaza satın almasının doğrulanması, fatura ve mali kayıtlar | Sözleşmenin ifası (md. 5/2-c); hukuki yükümlülük (md. 5/2-ç) |
+| Esnaf indirimi, sadakat puanı, harcama geçmişi | Sözleşmenin ifası (md. 5/2-c) |
+| Bildirim gönderilmesi (ezan vakti, duyuru, SOS) | Sözleşmenin ifası (md. 5/2-c) |
+| Bilgi güvenliği, kötüye kullanımın ve sahte işlemlerin önlenmesi, hata giderme | Meşru menfaat (md. 5/2-f); hukuki yükümlülük (md. 5/2-ç) |
+| Destek, şikâyet ve hesap silme taleplerinin yanıtlanması | Hukuki yükümlülük (md. 5/2-ç); sözleşmenin ifası (md. 5/2-c) |
+| Web sitesi başvurularının değerlendirilmesi | Sözleşmenin kurulması (md. 5/2-c) |
+| Dini inanca ilişkin bilgi gösterebilecek kullanım verileri | Açık rıza (md. 6/3-a) |
+| Yetkili kurumların taleplerinin karşılanması | Hukuki yükümlülük (md. 5/2-ç) |
 
-Veriler; uygulama ve web sitesi üzerinden elektronik olarak, Google ile giriş, acentenizin yaptığı kayıt, cihaz izinleri (konum, mikrofon, kamera, bildirim) ve sizin girdiğiniz bilgiler aracılığıyla toplanır.
+Açık rızaya dayanan bir işleme izin vermemeniz yalnız o özelliği durdurur; Uygulamanın diğer özelliklerini kullanmanıza engel olmaz.
 
-## 5. Aktarım
+## 4. Acenteyle seyahat edenler için not
 
-- **Yurt içinde:** Acenteniz (acenteli yolculuklarda), ödeme kuruluşu (PayTR), yetkili kamu kurum ve kuruluşları.
-- **Yurt dışında:** Google Firebase (Google LLC / Google Ireland Ltd.), gerçek zamanlı ses altyapısı sağlayıcısı, Google Play ve Apple App Store. Yurt dışına aktarım KVKK md. 9 kapsamında açık rızanıza veya Kanunda öngörülen diğer güvencelere dayanır.
+Hesabınızı acenteniz açtıysa; adınız, T.C. kimlik numaranız, iletişim, otel, oda ve kafile bilgileriniz acenteniz tarafından girilir. Bu verilerde **acenteniz veri sorumlusu**, Rıhven ise acenteniz adına ve onun talimatıyla veriyi işleyen **veri işleyen** konumundadır. Acenteniz sizi ayrıca aydınlatmakla yükümlüdür. Uygulamanın size doğrudan sunduğu özellikler (konum paylaşımı, mesajlaşma, SOS vb.) için veri sorumlusu Rıhven'dir.
 
-## 6. Haklarınız (KVKK md. 11)
+Acentenin 18 yaşından küçük bir yolcuyu kaydetmesi, velisinin bilgisi ve onayıyla olmalıdır.
+
+## 5. Toplama yöntemi
+
+Veriler; Uygulama ve web sitesi üzerinden elektronik ortamda, Google ve Apple ile giriş, acentenizin yaptığı kayıt, cihaz izinleri (konum, Bluetooth, mikrofon, kamera, bildirim) ve sizin girdiğiniz bilgiler aracılığıyla, otomatik ya da kısmen otomatik yollarla toplanır.
+
+## 6. Aktarım
+
+**Yurt içinde:**
+- Acenteniz ve rehberiniz (acenteli yolculukta; ad, iletişim, yolculuk ve paylaşım açıksa konum bilgileri).
+- Konumunuzu paylaştığınız arkadaşlarınız ve Aile Takibi bağlantısını verdiğiniz kişiler.
+- Barındırma hizmeti sağlayıcımız (sunucularımız Türkiye'dedir).
+- Talep hâlinde yetkili kamu kurum ve kuruluşları ile yargı mercileri.
+
+**Yurt dışında (hizmeti sağlamak için gerekli olanlar):**
+- **Google LLC / Google Ireland Ltd.:** Google ile giriş, bildirim iletimi (Firebase Cloud Messaging), çökme kayıtları (Firebase Crashlytics), Android'de konuşmanın yazıya çevrilmesi, Google Play satın alma.
+- **Apple Inc.:** Apple ile giriş, bildirim iletimi (APNs), iPhone'da konuşmanın yazıya çevrilmesi, App Store satın alma.
+- **LiveKit, Inc.:** İnternetli telsizde anlık sesin iletimi (ses kaydedilmez).
+- **OpenStreetMap Overpass sunucuları (Almanya, Avusturya):** "En yakın cami" aramasında, arama yapılan konum.
+
+Yurt dışına aktarım, KVKK'nın 9. maddesine uygun olarak Kurul'un ilan ettiği standart sözleşme ve diğer uygun güvencelerle yapılır. Mağaza ödemelerinde kart bilgileriniz Rıhven'e gelmez; doğrudan Google Play veya App Store tarafından işlenir.
+
+## 7. Saklama süreleri
+
+| Veri | Süre |
+|---|---|
+| Hesap ve profil bilgileri | Hesap açık olduğu sürece; silme talebinden sonra en geç 30 gün içinde silinir |
+| Son konum | Konum paylaşımı açık olduğu sürece |
+| Konum geçmişi | 7 gün |
+| SOS aktarım kayıtları | 24 saat |
+| Mesajlar ve Toplu Hatim içerikleri | Hesap ya da içerik silinene kadar |
+| Satın alma, fatura ve mali kayıtlar | İlgili mevzuattaki süre boyunca (10 yıl) |
+| Giriş ve oturum kayıtları | Süreleri dolduktan sonra en fazla 30 gün |
+| Çökme kayıtları | 90 gün |
+| Web sitesi başvuruları | Değerlendirme sonrası en fazla 1 yıl |
+
+Süre sonunda veriler silinir, yok edilir veya anonim hâle getirilir.
+
+## 8. Otomatik değerlendirme
+
+Esnaf işlemlerinde olağan dışı durumlar (ör. aynı indirimin kısa sürede çok kez kullanılması) otomatik olarak işaretlenir. İşaretlenen işlem hakkındaki karar her zaman bir yetkili tarafından verilir. Bu değerlendirmeye itiraz etme hakkınız vardır.
+
+## 9. Haklarınız (KVKK md. 11)
 
 Veri sorumlusuna başvurarak:
 
@@ -53,8 +107,10 @@ Veri sorumlusuna başvurarak:
 8. Münhasıran otomatik sistemlerle analiz edilmesi sonucu aleyhinize bir sonuç çıkmasına itiraz etme,
 9. Kanuna aykırı işleme sebebiyle zarara uğramanız hâlinde zararın giderilmesini talep etme
 
-haklarına sahipsiniz.
+haklarına sahipsiniz. Açık rızanızı dilediğiniz zaman geri alabilirsiniz; geri alma ileriye dönük sonuç doğurur.
 
-## 7. Başvuru
+## 10. Başvuru
 
-Başvurularınızı, Veri Sorumlusuna Başvuru Usul ve Esasları Hakkında Tebliğ'e uygun olarak, kimliğinizi tespit edici bilgilerle birlikte yukarıdaki **KVKK iletişim** adresine e-postayla veya şirket adresine yazılı olarak iletebilirsiniz. Başvurular en geç 30 gün içinde ücretsiz sonuçlandırılır.
+Başvurularınızı, Veri Sorumlusuna Başvuru Usul ve Esasları Hakkında Tebliğ'e uygun olarak, kimliğinizi tespit edici bilgilerle birlikte yukarıdaki **KVKK iletişim** adreslerine e-postayla veya şirket adresine yazılı olarak iletebilirsiniz. Başvurunuz, talebin niteliğine göre en geç 30 gün içinde ücretsiz sonuçlandırılır; işlemin ayrıca bir maliyet gerektirmesi hâlinde Kurul'un belirlediği tarife uygulanabilir.
+
+Başvurunuzun reddedilmesi, cevabın yetersiz bulunması veya süresinde cevap verilmemesi hâlinde Kişisel Verileri Koruma Kurulu'na şikâyette bulunabilirsiniz.

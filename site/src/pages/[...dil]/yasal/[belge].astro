@@ -2,7 +2,7 @@
 import Yasal from '../../../layouts/Yasal.astro';
 import { DILLER, VARSAYILAN, cevirmen, type Dil } from '../../../i18n';
 
-// Metinler: src/content/yasal/{tr,en}/<belge>.md. AR şimdilik EN gövdesini (Arapça notla) gösterir.
+// Metinler: src/content/yasal/{tr,en,ar}/<belge>.md. Bir dilde metin yoksa EN gövdesi gösterilir.
 const metinler = import.meta.glob<{ Content: any; getHeadings: () => { depth: number; slug: string; text: string }[] }>('../../../content/yasal/*/*.md', { eager: true });
 
 const BELGELER = {
@@ -24,7 +24,7 @@ export function getStaticPaths() {
 }
 
 const { dil, belge } = Astro.props as { dil: Dil; belge: Belge };
-const govdeDili: Dil = dil === 'ar' ? 'en' : dil;
+const govdeDili: Dil = metinler[`../../../content/yasal/${dil}/${belge}.md`] ? dil : 'en';
 const modul = metinler[`../../../content/yasal/${govdeDili}/${belge}.md`];
 if (!modul) throw new Error(`Yasal metin yok: ${govdeDili}/${belge}.md`);
 const { Content } = modul;

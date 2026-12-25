@@ -44,6 +44,8 @@ export const SIRKET: {
   vergiDairesiNo: string;
   mersis: string;
   kvkkEposta: string;
+  /** İkinci KVKK başvuru adresi (boşsa gösterilmez) */
+  kvkkEposta2: string;
 } = ayarlar.SIRKET;
 
 /**
