@@ -1,6 +1,6 @@
 ---
 // Yasal metin düzeni (onaylı görsel 11-kvkk): üst bant (breadcrumb, başlık, kısa açıklama, Taslak rozeti),
-// taslak durum şeridi, kenar içindekiler (masaüstü yapışkan; mobilde açılır dizin), veri sorumlusu kutusu
+// kenar içindekiler (masaüstü yapışkan; mobilde açılır dizin), veri sorumlusu kutusu
 // (config.ts SIRKET), markdown gövdesi. Gövde metnine dokunulmaz (content/yasal/*.md).
 import Base from './Base.astro';
 import Ikon from '../components/Ikon.astro';
@@ -76,10 +76,6 @@ const dizin = [{ slug: VS_ID, text: t('yasal.veriSorumlusu'), sablon: true }, ..
         {aciklama && <p class="mt-3 max-w-[620px] text-[17px] leading-snug text-emerald-900/90">{aciklama}</p>}
         <span class="mt-4 block h-[3px] w-12 rounded-full bg-altin" aria-hidden="true"></span>
       </div>
-      <span class="inline-flex shrink-0 items-center gap-1.5 rounded-lg sm:mt-8 border border-altin/50 bg-[#f6ecd2] px-3 py-1.5 text-sm font-semibold text-altin-koyu">
-        <Ikon ad="belge" boyut={16} />
-        {Y.taslakRozet}
-      </span>
     </div>
   </section>
 
@@ -123,15 +119,7 @@ const dizin = [{ slug: VS_ID, text: t('yasal.veriSorumlusu'), sablon: true }, ..
       </aside>
 
       <div class="min-w-0 max-w-[760px]">
-        <!-- Taslak durum şeridi -->
-        <p class="flex items-start gap-3 rounded-xl border border-dashed border-uyari bg-amber-50 px-4 py-3 text-uyari" role="note">
-          <Ikon ad="bilgi" boyut={22} class="mt-0.5 shrink-0" />
-          <span>
-            <strong class="font-bold tracking-wide">{t('yasal.taslak')}</strong>
-            <span class="block text-[15px] text-metin/80">{t('yasal.taslakNot')}</span>
-          </span>
-        </p>
-        <p class="mt-3 text-sm text-soluk">{t('yasal.sonGuncelleme')}: {tarih}</p>
+        <p class="text-sm text-soluk">{t('yasal.sonGuncelleme')}: {tarih}</p>
 
         <section id={VS_ID} class="bolum mt-6 scroll-mt-24">
           <h2 class="yasal-h2">{t('yasal.veriSorumlusu')}</h2>
