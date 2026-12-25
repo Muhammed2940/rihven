@@ -29,6 +29,7 @@ Uygulama her izni yalnız ilgili özelliği kullandığınızda ister. İzni tel
 - **Konum:** Kıble, vakit ve yakındaki yerler için ön planda kullanılır ve saklanmaz. Aile Takibi, Arkadaş Takibi ve kafile haritası için, **siz paylaşımı açtığınızda uygulama kapalıyken de** (arka planda) kullanılır. Arka planda paylaşım sürerken bildirim alanında sürekli bir bildirim görünür; paylaşımı tek dokunuşla durdurabilirsiniz.
 - **Bluetooth ve yakındaki cihazlar:** İnternet yokken Arkadaş Takibi ve SOS'un yakındaki telefonlar üzerinden iletilmesi için. Bu yolla giden konum bilgisi uçtan uca şifrelidir.
 - **Mikrofon:** Telsizde konuşurken ses anlık iletilir ve kaydedilmez. Tercüman ve "Ayet dinle"de konuşmanız telefonunuzun konuşma tanıma servisiyle (Android'de Google, iPhone'da Apple) yazıya çevrilir; bu servisler sesi kendi sunucularında işleyebilir.
+- **Fiziksel aktivite (adımsayar):** Adım sayınız yalnız telefonunuzda hesaplanır ve saklanır; bize gönderilmez.
 - **Kamera:** QR kod okutmak için; görüntü kaydedilmez. Esnaf hesapları yalnız seçtikleri işletme fotoğrafını yükler.
 - **Bildirimler:** Ezan vakti hatırlatmaları, duyurular ve SOS uyarıları için.
 

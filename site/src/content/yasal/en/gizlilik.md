@@ -29,6 +29,7 @@ The App asks for each permission only when you use the related feature. You can 
 - **Location:** used in the foreground for qibla, prayer times and nearby places, and not stored. For Family Tracking, Friend Tracking and the group map it is also used **while the app is closed** (in the background), **only when you turn sharing on**. A persistent notification is shown while background sharing is on, and you can stop it with one tap.
 - **Bluetooth and nearby devices:** to relay Friend Tracking and SOS through nearby phones when there is no internet. Location sent this way is end-to-end encrypted.
 - **Microphone:** radio audio is delivered live and not recorded. In Translator and "Listen to verse" your speech is converted to text by your phone's speech service (Google on Android, Apple on iPhone), which may process audio on its own servers.
+- **Physical activity (step counter):** your step count is calculated and stored only on your phone; it is not sent to us.
 - **Camera:** to scan QR codes; images are not stored. Merchant accounts upload only the business photos they choose.
 - **Notifications:** prayer time reminders, announcements and SOS alerts.
 
