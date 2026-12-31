@@ -6,6 +6,7 @@ import type { Baglam } from './baglam';
 import { BASLIK_SINIR, GENEL_TUR_AD, MESAJ_SINIR, type GecmisKaydi, type GenelTur, type Sefer } from './bildirim-verisi';
 import type { Acente } from './uygulama-verisi';
 
+const LOGO = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}img/rihven-simge.png`;
 type Hedef = 'genel' | 'acente' | 'grup';
 const HEDEF_AD: Record<Hedef, string> = { genel: 'Tüm uygulamalar', acente: 'Acenteler', grup: 'Gruplar (seferler)' };
 const normal = (s: string) => s.toLocaleLowerCase('tr').normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -260,7 +261,7 @@ export function bildirimler(kok: HTMLElement, b: Baglam) {
     ozet.textContent = eksik || `Bildirim ${aliciMetni()} gönderilecek.`;
     doldur(onizleme,
       el('div', { class: 'yn-bd-bildirim' },
-        el('div', { class: 'yn-bd-bildirim-bas' }, el('span', { class: 'yn-bd-uyg' }, 'R'), el('span', {}, 'Rıhven'), el('span', {}, '· şimdi')),
+        el('div', { class: 'yn-bd-bildirim-bas' }, el('img', { class: 'yn-bd-uyg', src: LOGO, alt: '', width: '18', height: '18' }), el('span', {}, 'Rıhven'), el('span', {}, '· şimdi')),
         el('strong', {}, baslik.value.trim() || 'Başlık'),
         el('p', {}, mesaj.value.trim() || 'Mesaj metni burada görünür.')));
   }
