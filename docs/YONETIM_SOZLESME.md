@@ -91,7 +91,7 @@ Sunucu (`bin/mail_gonder.php`, Plesk zamanlanmış görev, dakikada bir) gönder
 
 ### `site_icerik/{sayfa}` (site metni üzerine yazmaları) — herkese açık okuma
 `sayfa`: `genel` (tr/en/ar.json, iç içe map, aynı şekil) ya da `src/i18n/sayfa/<ad>.ts` dosya adı:
-`acente, destek, esnaf, hakkimizda, hesap-silme, ozellikler, paketler, rehber, rehberBasvuru, takip, yasal`.
+`acente, destek, esnaf, giris, hakkimizda, hesap-silme, ozellikler, paketler, rehber, rehberBasvuru, takip, yasal`.
 ```
 tr: map, en: map, ar: map      yalnız deponun varsayılanından FARKLI olan metinler (string)
 updated_at: timestamp, updated_by_uid, updated_by_ad

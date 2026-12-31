@@ -43,6 +43,7 @@ const SAYFA_GRUP: { grup: string; sayfalar: [string, string][] }[] = [
   {
     grup: 'Diğer',
     sayfalar: [
+      ['giris', 'Giriş sayfası (/giris/)'],
       ['takip', 'Aile Takibi (/t/)'],
       ['yasal', 'Yasal sayfa şablonu'],
     ],

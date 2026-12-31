@@ -88,7 +88,8 @@ const canli = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJE}/da
   }
 
   const personel = localStorage.getItem('yn-bakim-gec') === '1';
-  if (kutu) {
+  // Giriş sayfası (/giris/) bakımda da açık: personel panele buradan ulaşır.
+  if (kutu && kutu.dataset.anahtar !== 'giris') {
     const { dil, anahtar } = kutu.dataset as { dil: string; anahtar: string };
     durum(kutu.dataset.canli!, kutu.dataset.url!)
       .then((d) => {

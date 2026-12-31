@@ -1,5 +1,6 @@
 ---
-// Açık zeminli başlık çubuğu (onaylı ana sayfa görseli): logo | menü ........ TR / EN / AR
+// Açık zeminli başlık çubuğu (onaylı ana sayfa görseli): logo | menü ........ TR / EN / AR  [Giriş]
+// Giriş düğmesi /giris/ sayfasına gider (acente, esnaf, yönetici girişleri).
 import { DILLER, DIL_ADI, cevirmen, yol, type Dil } from '../i18n';
 import { anaMenu } from '../lib/menu';
 import Logo from './Logo.astro';
@@ -68,6 +69,20 @@ const kisaDil: Record<Dil, string> = { tr: 'TR', en: 'EN', ar: 'AR' };
         }
       </ul>
 
+      <a
+        href={yol(dil, '/giris/')}
+        aria-current={yalin.startsWith('/giris/') ? 'page' : undefined}
+        class:list={[
+          'hidden sm:inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-[15px] font-semibold no-underline transition',
+          yalin.startsWith('/giris/')
+            ? 'border-emerald-600 bg-emerald-600 text-white'
+            : 'border-emerald-600/40 bg-white text-emerald-800 hover:border-emerald-600 hover:bg-mint/60',
+        ]}
+      >
+        <Ikon ad="kisi" boyut={18} />
+        {t('nav.giris')}
+      </a>
+
       <!-- Mobil menü: <details>; RTL'de mantıksal özelliklerle ters taraftan açılır. -->
       <details class="xl:hidden group relative" data-mobil-menu>
         <summary
@@ -94,6 +109,13 @@ const kisaDil: Record<Dil, string> = { tr: 'TR', en: 'EN', ar: 'AR' };
               ))
             }
           </nav>
+          <a
+            href={yol(dil, '/giris/')}
+            class="mt-2 flex min-h-11 items-center justify-center gap-2 rounded-kart bg-emerald-600 px-3 text-[17px] font-semibold text-white no-underline hover:bg-emerald-800"
+          >
+            <Ikon ad="kisi" boyut={18} />
+            {t('nav.giris')}
+          </a>
           <hr class="my-3 border-krem-cizgi" />
           <div class="flex gap-2" aria-label={t('nav.dil')}>
             {

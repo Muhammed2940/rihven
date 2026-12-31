@@ -1,0 +1,80 @@
+---
+// Giriş: acente, esnaf ve yönetici girişlerinin tek kapısı (başlıktaki "Giriş" düğmesi). Metinler i18n/sayfa/giris.ts.
+// Paneller kök altında, dil öneki yok: /acente-paneli/, /yonetim/ (GitHub Pages'te tool/gh_pages.mjs öneki ekler).
+// Esnaf ve hacı/rehber girişleri mobil uygulamada. Site bakımdayken de açık kalır (components/BakimKontrol.astro).
+import Base from '../../layouts/Base.astro';
+import Ikon from '../../components/Ikon.astro';
+import MagazaRozetleri from '../../components/MagazaRozetleri.astro';
+import { dilYollari, yol, type Dil } from '../../i18n';
+import { sayfaMetni } from '../../i18n/sayfa';
+import { GIRIS } from '../../i18n/sayfa/giris';
+
+export const getStaticPaths = dilYollari;
+const { dil } = Astro.props as { dil: Dil };
+const T = sayfaMetni(dil, GIRIS);
+
+const kartlar = [
+  { id: 'acente', ikon: 'grupCanta', baslik: T.acenteBaslik, metin: T.acenteMetin, dugme: T.acenteDugme, href: '/acente-paneli/', not: T.acenteNot },
+  { id: 'esnaf', ikon: 'dukkan', baslik: T.esnafBaslik, metin: T.esnafMetin, dugme: '', href: '', not: T.esnafNot },
+  { id: 'yonetim', ikon: 'kalkan', baslik: T.yonetimBaslik, metin: T.yonetimMetin, dugme: T.yonetimDugme, href: '/yonetim/', not: T.yonetimNot },
+] as const;
+---
+
+<Base dil={dil} yalin="/giris/" baslik={T.baslik} aciklama={T.giris}>
+  <div class="bg-krem">
+    <section class="kapsayici pt-10 pb-6 md:pt-14">
+      <h1 class="text-4xl font-bold text-emerald-800 sm:text-[56px]">{T.baslik}</h1>
+      <p class="mt-4 max-w-[760px] text-lg leading-relaxed text-emerald-900/90 sm:text-xl">{T.giris}</p>
+    </section>
+
+    <section class="kapsayici grid gap-6 pb-10 md:grid-cols-3" aria-label={T.baslik}>
+      {
+        kartlar.map((k) => (
+          <article class="flex flex-col rounded-buyuk border border-krem-cizgi bg-white p-6 shadow-sm sm:p-7">
+            <span class="grid h-14 w-14 place-items-center rounded-kart bg-mint text-emerald-700">
+              <Ikon ad={k.ikon} boyut={30} />
+            </span>
+            <h2 class="mt-5 text-2xl font-bold text-emerald-800">{k.baslik}</h2>
+            <p class="mt-3 flex-1 leading-relaxed text-metin">{k.metin}</p>
+            {k.href ? (
+              <a
+                href={k.href}
+                class="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-kart bg-emerald-600 px-5 font-semibold text-white no-underline transition hover:bg-emerald-800"
+              >
+                {k.dugme}
+                <Ikon ad="ok" boyut={20} class="yon-ok" />
+              </a>
+            ) : (
+              <div class="mt-6">
+                <MagazaRozetleri dil={dil} />
+              </div>
+            )}
+            <p class="mt-3 text-sm text-emerald-900/75">{k.not}</p>
+            {k.id === 'esnaf' && (
+              <a href={yol(dil, '/esnaf/')} class="mt-2 text-sm font-semibold text-emerald-700">
+                {T.esnafBasvuru}
+              </a>
+            )}
+          </article>
+        ))
+      }
+    </section>
+
+    <section class="kapsayici pb-16">
+      <div class="flex flex-col gap-5 rounded-buyuk bg-emerald-800 p-6 text-white sm:p-8 md:flex-row md:items-center">
+        <span class="grid h-14 w-14 shrink-0 place-items-center rounded-kart bg-white/10 text-mint">
+          <Ikon ad="kisiKonum" boyut={30} />
+        </span>
+        <div class="flex-1">
+          <h2 class="text-2xl font-bold">{T.haciBaslik}</h2>
+          <p class="mt-2 max-w-[680px] leading-relaxed text-mint">{T.haciMetin}</p>
+        </div>
+        <MagazaRozetleri dil={dil} />
+      </div>
+      <p class="mt-6 text-emerald-900/85">
+        {T.hesapYok}{' '}
+        <a href={yol(dil, '/acente/')} class="font-semibold text-emerald-700">{T.hesapYokBag}</a>
+      </p>
+    </section>
+  </div>
+</Base>
