@@ -126,7 +126,7 @@ sudo restorecon -R /home/rihven-yayin/.ssh 2>/dev/null || true
 Sunucu kimliği (bilgisayarınızda; çıktının tamamı bir gizli değer olur):
 
 ```powershell
-ssh-keyscan -t ed25519 45.195.75.82
+ssh-keyscan -p 4383 -t ed25519 45.195.75.82     # SSH portu 4383
 ```
 
 GitHub > `Muhammed2940/rihven` > Settings > Secrets and variables > Actions > **New repository secret**:
@@ -137,7 +137,7 @@ GitHub > `Muhammed2940/rihven` > Settings > Secrets and variables > Actions > **
 | `SUNUCU_KULLANICI` | `rihven-yayin` |
 | `SUNUCU_SSH_ANAHTARI` | `rihven-yayin` (özel anahtar) dosyasının tamamı |
 | `SUNUCU_BILINEN` | `ssh-keyscan` çıktısı |
-| `SUNUCU_PORT` | yalnız SSH 22 dışındaysa |
+| `SUNUCU_PORT` | `4383` (sunucunun SSH portu) |
 
 Gizli değerler tanımlanınca her yayın (web dalına push, 10 dakikalık zamanlı kontrol, "Run workflow") siteyi
 sunucuya da yükler; gh-pages kopyası "noindex" önizlemeye döner. Zamanlı yayında gizli değerlerin geçmesi için
