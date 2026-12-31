@@ -124,8 +124,11 @@ listesi; `node --test tool/esnaf_hesap.test.mjs`). Uygulamada bunlardan biri de�
 Aşama 1: ana sayfa (dükkan başlığı, pasif uyarısı, bugünün özeti, ödeme türü dağılımı, son 5 işlem), işlem geçmişi
 (Bugün / 7 gün / 30 gün / Özel ≤365 gün, ödeme türü süzgeci, ayrıntı, değerlendirme yıldızları, 24 saatlik iptal
 uygulamadaki gibi sebep + onayla, gün sonu raporu metni ve kopyalama), dükkan bilgilerim (açıklama, çalışma saatleri,
-telefon, WhatsApp, logo ≤150 KB). Kural değişikliği gerekmedi. Aşama 2: web'den yeni işlem (QR/kod + kupon),
-yorumlar listesi, CSV; hak ediş kural isteğinden sonra.
+telefon, WhatsApp, logo ≤150 KB). Kural değişikliği gerekmedi.
+**Aşama 2 yapıldı (2026-12-31):** yeni işlem (`esnaf/yeni-islem.ts`, merchant_transaction_screen karşılığı: kod okuma
+kasadaki barkod okuyucu / yapıştırma / BarcodeDetector destekli tarayıcıda kamera; misafir kartı ve 2 dk geri sayım,
+kupon denetimi, tutar, ödeme türü, puan yeterliliği, canlı hesap, uygulamadaki tek batch yazma ve hata eşlemesi),
+değerlendirmeler ekranı, işlem geçmişinden CSV (`;` ayraçlı, TR sayı biçimi). Kalan: hak ediş (kural isteğinden sonra).
 
 Ön plan (ilk taslak):
 - **Özet:** bugün/hafta/ay ciro, indirim, işlem sayısı, ödeme türü dağılımı (`shop_transactions`, kendi dükkânı).

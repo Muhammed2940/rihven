@@ -72,6 +72,11 @@ const IKON: Record<string, string> = {
   konum: 'M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zM12 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4',
   uyari: 'M12 4 2 20h20zM12 10v4M12 17v.01',
   qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2zM16 16h2v2h-2z',
+  saat: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2',
+  etiket: 'M3 12V4h8l10 10-8 8zM7.5 7.5v.01',
+  bilgi: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 11v6M12 8v.01',
+  indir: 'M12 4v11m-5-5 5 5 5-5M4 20h16',
+  kart: 'M3 6h18v12H3zM3 10h18M7 15h4',
   zil: 'M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15zM10 20.5a2 2 0 0 0 4 0',
   sirala: 'M8 5v14m-3-3 3 3 3-3M16 19V5m-3 3 3-3 3 3',
 };

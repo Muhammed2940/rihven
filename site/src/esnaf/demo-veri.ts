@@ -1,7 +1,10 @@
 // Yalnız geliştirme: /esnaf-paneli/?demo. Uydurma verilerle girişsiz açılır (tasarım denetimi); hiçbir yere yazılmaz.
 import type { GirisHatasi, OturumKisi } from '../panel-ortak/oturum';
-import { degerlendirmeOku, dukkanOku, islemOku, type Degerlendirme, type Dukkan, type Islem } from './hesap';
-import type { DukkanBilgisi, EsnafVeri } from './veri';
+import { degerlendirmeOku, dukkanOku, islemOku, kodOku, kuponOku, type Degerlendirme, type Dukkan, type Islem, type Kod, type Kupon } from './hesap';
+import type { DukkanBilgisi, EsnafVeri, IslemKaydi } from './veri';
+
+// Deneme kodları (QR içeriği olarak yapıştırın): UMRE1:demoKod1234567890 (kuponsuz), UMRE1:demoKupon1234567890
+// (HOS20 kuponlu), UMRE1:demoKullanildi12345 (kullanılmış), UMRE1:demoBaskaAcente1234 (başka acente; dükkan 'all' olduğundan geçer).
 
 const simdi = Date.now();
 const ts = (dk: number) => ({ toDate: () => new Date(simdi - dk * 60_000) });
@@ -30,7 +33,44 @@ export class DemoEsnafVeri implements EsnafVeri {
     ['tx1', degerlendirmeOku('tx1', { rating: 5, comment: 'Çok ilgiliydiler, teşekkürler.' })],
     ['tx4', degerlendirmeOku('tx4', { rating: 2, complaint: true, comment: 'İndirim uygulanmadı sandım.' })],
   ]);
+  private kodlar = new Map<string, Record<string, unknown>>();
+  private kuponlar = new Map<string, Record<string, unknown>>([
+    ['HOS20', { title: 'Hoş geldin', type: 'percent', value: 20, max_discount: 15, min_spend: 50, active: true, agency_id: 'all', shop_id: 'all', max_uses: 100, used_count: 12 }],
+  ]);
   private d = new Set<() => void>();
+  readonly uid = 'demo';
+  private kodVer(id: string) {
+    if (!this.kodlar.has(id)) {
+      const temel = { guest_uid: 'g_demo', guest_name: 'Hatice K.', agency_id: 'demo-acente', agency_name: 'Demo Turizm', trip_name: 'Şubat Umresi', points_available: 420, created_at: { toDate: () => new Date() }, used: false, coupon_id: '' };
+      if (id.startsWith('demoKupon')) this.kodlar.set(id, { ...temel, coupon_id: 'HOS20' });
+      else if (id.startsWith('demoKullanildi')) this.kodlar.set(id, { ...temel, used: true, used_by_shop_name: 'Mekke Hurma Evi' });
+      else if (id.startsWith('demo')) this.kodlar.set(id, temel);
+      else return null;
+    }
+    return this.kodlar.get(id)!;
+  }
+  async kodGetir(id: string): Promise<Kod | null> {
+    await new Promise((r) => setTimeout(r, 300));
+    const k = this.kodVer(id);
+    return k ? kodOku(id, k) : null;
+  }
+  async kuponGetir(kod: string): Promise<Kupon | null> {
+    await new Promise((r) => setTimeout(r, 400));
+    const c = this.kuponlar.get(kod);
+    return c ? kuponOku(kod, c) : null;
+  }
+  async islemGetir(id: string) {
+    return this.islemler.find((t) => t.id === id) ?? null;
+  }
+  async islemKaydet(k: IslemKaydi) {
+    await new Promise((r) => setTimeout(r, 500));
+    const kod = this.kodlar.get(k.token_id);
+    if (!kod || kod.used) throw Object.assign(new Error('kullanılmış'), { code: 'permission-denied' });
+    kod.used = true;
+    kod.used_by_shop_name = k.shop_name;
+    this.islemler = [islemOku(k.token_id, { ...k, created_at: new Date() }), ...this.islemler];
+    this.yay();
+  }
   private yay() {
     this.d.forEach((f) => f());
   }

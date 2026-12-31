@@ -4,15 +4,15 @@
 //   islemler  ↔ merchant_history_screen.dart (Bugün / 7 gün / 30 gün / Özel, ödeme türü, ayrıntı, iptal, gün sonu raporu)
 //   dukkan    ↔ merchant_shop_info_screen.dart (açıklama, çalışma saatleri, telefon, WhatsApp, logo)
 // Yeni işlem (QR okutma) bu aşamada uygulamada; web'e ikinci aşamada gelir.
-import { bildir, doldur, dugme, el, hataGoster, ikon, onayla, pencere } from '../panel-ortak/ui';
+import { bildir, csvIndir, doldur, dugme, el, hataGoster, ikon, onayla, pencere } from '../panel-ortak/ui';
 import type { OturumKisi } from '../panel-ortak/oturum';
 import {
-  aralikBasi, aralikSonu, gunBasi, gunSonuRaporu, iptalEdilebilir, iptalMi, kuponluMu, logoAdresi, odemeAdi, odemeRengi, ozet,
+  CSV_BASLIKLARI, csvSatiri, degerlendirmeOzeti, aralikBasi, aralikSonu, gunBasi, gunSonuRaporu, iptalEdilebilir, iptalMi, kuponluMu, logoAdresi, odemeAdi, odemeRengi, ozet,
   ODEME_TURLERI, sar, saat, suz, tamSayi, tarihKisa, tarihSaat, type Aralik, type Degerlendirme, type Dukkan, type Islem, type Ozet,
 } from './hesap';
 import type { EsnafVeri } from './veri';
 
-export type BolumId = 'anasayfa' | 'islemler' | 'dukkan';
+export type BolumId = 'anasayfa' | 'yeni' | 'islemler' | 'degerlendirmeler' | 'dukkan';
 type Git = (id: BolumId, ek?: string) => void;
 
 /** Oturum boyunca ortak durum: dükkan (canlı) ve değerlendirmeler (canlı). */
@@ -127,7 +127,7 @@ function yildizlar(puan: number, sikayet: boolean) {
     sikayet ? el('span', { class: 'es-sikayet' }, ' Şikâyet') : null);
 }
 
-const odemeIkonu = (m: string) => (m === 'kart' ? 'para' : m === 'puan' ? 'yildiz' : 'para');
+const odemeIkonu = (m: string) => (m === 'kart' ? 'kart' : m === 'puan' ? 'yildiz' : 'para');
 
 /** MerchantTransactionTile */
 function islemSatiri(t: Islem, tarihli: boolean, d: Degerlendirme | undefined, tik?: () => void) {
@@ -271,8 +271,8 @@ export function anasayfa(kok: HTMLElement, b: Baglam, git: Git) {
     doldur(kok,
       dukkanBasligi(d),
       !d.isActive ? pasifSeridi() : null,
-      el('section', { class: `es-qr${d.isActive ? '' : ' es-soluk'}` }, ikon('qr', 44),
-        el('div', {}, el('strong', {}, 'QR Okut'), el('p', {}, 'Misafirin kodunu okutmak ve yeni işlem kaydetmek için şimdilik Rıhven uygulamasındaki esnaf ekranını kullanın.'))),
+      el('button', { type: 'button', class: `es-qr es-qr-dugme${d.isActive ? '' : ' es-soluk'}`, disabled: !d.isActive, onclick: () => git('yeni') }, ikon('qr', 44),
+        el('div', {}, el('strong', {}, 'QR Okut'), el('p', {}, 'Misafirin telefonundaki kodu okutun'))),
       el('h3', { class: 'es-bolum-bas' }, 'Bugünün özeti'),
       hata ? el('div', { class: 'es-serit es-hata' }, ikon('uyari', 20), el('span', {}, 'Veriler yüklenemedi'))
         : bugunListe === null ? yukleniyor()
@@ -362,7 +362,7 @@ export function islemler(kok: HTMLElement, b: Baglam) {
     const ozelYazi = ozelBas && ozelSon ? `${tarihKisa(ozelBas)} – ${tarihKisa(ozelSon)}` : 'Özel';
     doldur(ust,
       el('header', { class: 'yn-bolum-bas' }, el('div', {}, el('h2', {}, 'İşlem geçmişi')),
-        d ? el('div', { class: 'yn-bas-sag' }, dugme('Gün sonu raporu', () => gunSonu(b, d), 'ikincil', 'not')) : null),
+        d ? el('div', { class: 'yn-bas-sag' }, dugme('CSV indir', () => csvAl(), 'ikincil', 'indir'), dugme('Gün sonu raporu', () => gunSonu(b, d), 'ikincil', 'not')) : null),
       el('div', { class: 'yn-sekmeler', role: 'group', 'aria-label': 'Tarih aralığı' },
         cip('Bugün', aralik === 'bugun', () => sec('bugun')),
         cip('7 gün', aralik === 'hafta', () => sec('hafta')),
@@ -384,10 +384,20 @@ export function islemler(kok: HTMLElement, b: Baglam) {
     govdeCiz();
   };
 
+  /** Ekrandaki süzülmüş liste (tarih aralığı + ödeme türü), yeniden eskiye. */
+  const gorunen = () => (liste ? suz(liste, aralikSonu(aralik, ozelSon), tur) : []);
+  const csvAl = () => {
+    const l = gorunen();
+    if (!l.length) return bildir('Bu filtreye uygun işlem yok.', 'bilgi');
+    const d = b.depo.dukkan!;
+    const g = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    csvIndir(`islemler-${d.merchantCode || 'dukkan'}-${g(new Date())}.csv`, CSV_BASLIKLARI, l.map(csvSatiri));
+  };
+
   function govdeCiz() {
     if (hata) return doldur(govde, mesajKutu('uyari', 'Veriler yüklenemedi', 'İnternet bağlantınızı kontrol edip tekrar deneyin.'));
     if (liste === null) return doldur(govde, yukleniyor());
-    const l = suz(liste, aralikSonu(aralik, ozelSon), tur);
+    const l = gorunen();
     const s = ozet(l);
     doldur(govde,
       ozetSatiri(s),
@@ -519,6 +529,52 @@ export function dukkan(kok: HTMLElement, b: Baglam) {
           el('p', { class: 'yn-ipucu' }, 'Dükkan adı ve indirim oranını yalnızca acenteniz değiştirebilir.')),
         el('div', { class: 'yn-form' }, alan('Açıklama', aciklama), alan('Çalışma saatleri', saatler), el('div', { class: 'yn-ikili' }, alan('Telefon', tel), alan('WhatsApp', wa))),
         el('div', { class: 'yn-kart-alt' }, kaydet)));
+  };
+  const birak = b.depo.abone(ciz);
+  ciz();
+  return () => birak();
+}
+
+// ------------------------------------------------------------------ DEĞERLENDİRMELER
+// Uygulamada esnaf değerlendirmeleri işlem geçmişinde görür (yıldız, ayrıntıda yorum); web'de ayrıca toplu liste.
+export function degerlendirmeler(kok: HTMLElement, b: Baglam) {
+  let suzgec: 'hepsi' | 'sikayet' | number = 'hepsi';
+  const ciz = () => {
+    const bos = dukkanYoksa(b);
+    if (bos) return doldur(kok, bos);
+    const hepsi = [...b.depo.degerlendirmeler.values()].sort((x, y) => (y.createdAt?.getTime() ?? 0) - (x.createdAt?.getTime() ?? 0));
+    const o = degerlendirmeOzeti(hepsi);
+    const liste = hepsi.filter((r) => (suzgec === 'hepsi' ? true : suzgec === 'sikayet' ? r.complaint : r.rating === suzgec));
+    const cip = (metin: string, secili: boolean, tik: () => void) => el('button', { type: 'button', class: secili ? 'secili' : '', 'aria-pressed': String(secili), onclick: tik }, metin);
+    const sec = (x: typeof suzgec) => () => {
+      suzgec = x;
+      ciz();
+    };
+    const enCok = Math.max(1, ...o.byStar);
+    doldur(kok,
+      el('header', { class: 'yn-bolum-bas' }, el('div', {}, el('h2', {}, 'Değerlendirmeler'), el('p', {}, 'Misafirlerin alışverişten sonra verdiği puan ve yorumlar.'))),
+      el('section', { class: 'es-dg-ozet' },
+        el('div', { class: 'es-dg-ortalama' }, el('strong', {}, o.count ? o.average.toFixed(1).replace('.', ',') : '—'), yildizlar(Math.round(o.average), false), el('span', {}, `${tamSayi(o.count)} değerlendirme`)),
+        el('div', { class: 'es-dg-dagilim' }, [5, 4, 3, 2, 1].map((y) => el('div', { class: 'es-dg-cubuk' },
+          el('span', {}, `${y} ★`), el('span', { class: 'es-dg-iz' }, el('span', { style: { width: `${(o.byStar[y - 1] / enCok) * 100}%` } })), el('b', {}, tamSayi(o.byStar[y - 1]))))),
+        el('div', { class: `es-dg-sikayet${o.complaints ? ' var' : ''}` }, ikon('uyari', 22), el('strong', {}, tamSayi(o.complaints)), el('span', {}, 'Şikâyet'))),
+      el('div', { class: 'yn-sekmeler', role: 'group', 'aria-label': 'Süzgeç' },
+        cip('Tümü', suzgec === 'hepsi', sec('hepsi')),
+        cip(`Şikâyetler (${o.complaints})`, suzgec === 'sikayet', sec('sikayet')),
+        [5, 4, 3, 2, 1].map((y) => cip(`${y} ★`, suzgec === y, sec(y)))),
+      !liste.length ? el('p', { class: 'es-bos' }, o.count ? 'Bu filtreye uygun değerlendirme yok.' : 'Henüz değerlendirme yok.') : null,
+      el('div', { class: 'es-liste' }, liste.map((r) => el('article', { class: `es-dg${r.complaint ? ' es-sikayet-kutu' : ''}` },
+        el('div', { class: 'es-dg-bas' }, yildizlar(r.rating, r.complaint), el('small', {}, tarihSaat(r.createdAt))),
+        r.comment ? el('p', {}, r.comment) : el('p', { class: 'es-soluk-yazi' }, 'Yorum yazılmamış.'),
+        dugme('İşlemi gör', async () => {
+          try {
+            const t = await b.veri.islemGetir(r.txId);
+            if (t) ayrinti(b, t);
+            else bildir('İşlem bulunamadı.', 'hata');
+          } catch {
+            bildir('Veriler yüklenemedi', 'hata');
+          }
+        }, 'sade', 'dosya')))));
   };
   const birak = b.depo.abone(ciz);
   ciz();

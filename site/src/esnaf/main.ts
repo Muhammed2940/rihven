@@ -2,7 +2,8 @@
 // Giriş uygulamadaki gibi esnaf kodu + PIN (panel-ortak/oturum.ts esnafGirisYap). Ekranlar: ekranlar.ts.
 import { kabukKur, panelBaslat, type Bolum } from '../panel-ortak/kabuk';
 import { ESNAF_KOD_DESENI, panelAdresi, type OturumKisi } from '../panel-ortak/oturum';
-import { anasayfa, Depo, dukkan, islemler, type Baglam, type BolumId } from './ekranlar';
+import { anasayfa, Depo, degerlendirmeler, dukkan, islemler, type Baglam, type BolumId } from './ekranlar';
+import { yeniIslem } from './yeni-islem';
 import type { EsnafVeri } from './veri';
 
 const ALT_YAZI = 'Esnaf paneli';
@@ -10,7 +11,9 @@ const kok = document.getElementById('esnaf')!;
 
 const BOLUMLER: Bolum<BolumId, Baglam>[] = [
   { id: 'anasayfa', ad: 'Ana sayfa', ikon: 'pano', grup: '', ciz: (k, b, git) => anasayfa(k, b, git) },
+  { id: 'yeni', ad: 'Yeni işlem', ikon: 'qr', grup: '', ciz: (k, b, git) => yeniIslem(k, b, git) },
   { id: 'islemler', ad: 'İşlem geçmişi', ikon: 'dosya', grup: 'Dükkânım', ciz: (k, b) => islemler(k, b) },
+  { id: 'degerlendirmeler', ad: 'Değerlendirmeler', ikon: 'yildiz', grup: 'Dükkânım', ciz: (k, b) => degerlendirmeler(k, b) },
   { id: 'dukkan', ad: 'Dükkan bilgilerim', ikon: 'paket', grup: 'Dükkânım', ciz: (k, b) => dukkan(k, b) },
 ];
 
@@ -30,7 +33,7 @@ void panelBaslat<EsnafVeri, OturumKisi>({
   tanitim: {
     etiket: 'Esnaf paneli',
     baslik: ['Dükkânınızın satışları', 'tek ekranda.'],
-    maddeler: ['Bugünün özeti ve ödeme türleri', 'İşlem geçmişi, iptal ve gün sonu raporu', 'Dükkan bilgileri ve logo'],
+    maddeler: ['QR ile yeni işlem, kupon ve puan', 'İşlem geçmişi, iptal, gün sonu raporu ve CSV', 'Değerlendirmeler, dükkan bilgileri ve logo'],
   },
   alanlar: {
     idEtiket: 'Esnaf kodu',

@@ -292,3 +292,270 @@ export function gunSonuRaporu(dukkanAdi: string, gun: Date, liste: Islem[]): str
   // Dart StringBuffer: her writeln satır sonu ekler, son satır write (sonda satır sonu yok).
   return c.join('\n') + '\n' + 'Rıhven – Esnaf Paneli';
 }
+
+// ================================================================== YENİ İŞLEM (aşama 2)
+// Kaynaklar: esnaf_config.dart (parseQr, tokenTtl, maxAmountSar, pointsFor, pointValueSar), models/shop_token.dart,
+// models/coupon.dart (discountFor, check), data/esnaf_service.dart (calculate),
+// screens/merchant_transaction_screen.dart (akış, hata eşlemesi), widgets/esnaf_widgets.dart (parseAmount, CouponText).
+
+export const QR_ONEK = 'UMRE1:';
+export const KOD_SURESI_MS = 2 * 60 * 1000; // EsnafConfig.tokenTtl
+export const AZAMI_TUTAR = 20000; // EsnafConfig.maxAmountSar
+export const PUAN_DEGERI = 0.05; // EsnafConfig.pointValueSar
+export const PUAN_ORANI = 1; // EsnafConfig.pointsPerSar
+
+/** EsnafConfig.parseQr: "UMRE1:<id>" → id; tanınmayan içerik null. */
+export function qrCoz(ham: string): string | null {
+  const s = ham.trim();
+  if (!s.startsWith(QR_ONEK)) return null;
+  const id = s.slice(QR_ONEK.length).trim();
+  return /^[A-Za-z0-9]{15,40}$/.test(id) ? id : null;
+}
+
+/** AmountInputFormatter: en çok 6 tam hane, ayraç (. , ٫) ve en çok 2 ondalık; Arap-Hint rakamları da. */
+export const TUTAR_DESENI = /^[0-9٠-٩]{0,6}([.,٫][0-9٠-٩]{0,2})?$/;
+const latinRakam = (s: string) => s.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06f0));
+/** EsnafFmt.parseAmount: boşsa null; değilse double.tryParse (geçersizse null). */
+export function tutarCoz(ham: string): number | null {
+  const s = latinRakam(ham.trim()).replace(/٫/g, '.').replace(/,/g, '.');
+  if (!s) return null;
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s)) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+export const tutarGecerli = (a: number | null): a is number => a !== null && a > 0 && a <= AZAMI_TUTAR;
+
+export interface Kod {
+  id: string;
+  guestUid: string;
+  guestName: string;
+  agencyId: string;
+  agencyName: string;
+  tripName: string;
+  pointsAvailable: number;
+  createdAt: Date | null;
+  used: boolean;
+  usedByShopId: string | null;
+  usedByShopName: string | null;
+  couponId: string;
+}
+/** ShopToken.fromMap */
+export function kodOku(id: string, d: Record<string, unknown>): Kod {
+  const ya = (v: unknown) => (v === null || v === undefined ? null : String(v));
+  return {
+    id,
+    guestUid: toStr(d.guest_uid),
+    guestName: toStr(d.guest_name),
+    agencyId: toStr(d.agency_id),
+    agencyName: toStr(d.agency_name),
+    tripName: toStr(d.trip_name),
+    pointsAvailable: toInt(d.points_available),
+    createdAt: toDate(d.created_at),
+    used: d.used === true,
+    usedByShopId: ya(d.used_by_shop),
+    usedByShopName: ya(d.used_by_shop_name),
+    couponId: toStr(d.coupon_id),
+  };
+}
+/** ShopToken.isExpired: sunucu zamanı yoksa geçerli. */
+export const kodSuresiDoldu = (k: Kod, simdi: Date) => !!k.createdAt && simdi.getTime() - k.createdAt.getTime() > KOD_SURESI_MS;
+/** _remaining: kalan süre (ms); sunucu zamanı yoksa null; eksiye düşmez. */
+export function kalanSure(k: Kod, simdi: Date): number | null {
+  if (!k.createdAt) return null;
+  const r = KOD_SURESI_MS - (simdi.getTime() - k.createdAt.getTime());
+  return r < 0 ? 0 : r;
+}
+/** "mm:ss" (Dart: inMinutes, inSeconds % 60). */
+export function sureYaz(ms: number): string {
+  const sn = Math.trunc(ms / 1000);
+  return `${String(Math.trunc(sn / 60)).padStart(2, '0')}:${String(sn % 60).padStart(2, '0')}`;
+}
+
+/** Kodun okunma sorunu (merchant_transaction_screen _Problem). */
+export type KodSorunu = 'notOurs' | 'notFound' | 'used' | 'expired' | 'otherAgency' | 'loadFailed';
+/** _load: sıra uygulamadakiyle aynı. */
+export function kodDenetle(k: Kod | null, dukkan: Pick<Dukkan, 'agencyId'>, simdi: Date): KodSorunu | null {
+  if (!k) return 'notFound';
+  if (k.used) return 'used';
+  if (kodSuresiDoldu(k, simdi)) return 'expired';
+  if (dukkan.agencyId !== 'all' && dukkan.agencyId !== k.agencyId) return 'otherAgency';
+  return null;
+}
+export const KOD_SORUN_METNI: Record<KodSorunu, [string, string]> = {
+  notOurs: ['Bu bir Rıhven kodu değil', 'Misafirden uygulamadaki esnaf kodunu açmasını isteyin.'],
+  notFound: ['Kod bulunamadı', 'Bu kod geçersiz, süresi dolmuş ya da daha önce kullanılmış.'],
+  used: ['Kod daha önce kullanılmış', 'Misafirden yeni bir kod oluşturmasını isteyin.'],
+  expired: ['Kodun süresi doldu', 'Kodun süresi doldu. Misafirden yeni kod isteyip tekrar okutun.'],
+  otherAgency: ['Anlaşmalı acente değil', 'Bu misafirin acentesiyle dükkanınızın indirim anlaşması yok.'],
+  loadFailed: ['Veriler yüklenemedi', 'İnternet bağlantınızı kontrol edip tekrar deneyin.'],
+};
+/** esnafErrUsedAt: dükkan adı biliniyorsa. */
+export const kullanildiMetni = (k: Kod | null) =>
+  k?.usedByShopName ? `Bu kod "${k.usedByShopName}" dükkanında kullanıldı. Misafirden yeni kod isteyin.` : KOD_SORUN_METNI.used[1];
+
+// ------------------------------------------------------------------ kupon (models/coupon.dart)
+export interface Kupon {
+  code: string;
+  title: string;
+  description: string;
+  type: string;
+  value: number;
+  minSpend: number;
+  maxDiscount: number;
+  validFrom: Date | null;
+  validUntil: Date | null;
+  agencyId: string;
+  shopId: string;
+  maxUses: number;
+  usedCount: number;
+  active: boolean;
+}
+/** Coupon._d: sayı aynen; diğerleri double.tryParse('$v') ?? 0. */
+const kuponSayi = (v: unknown) => (typeof v === 'number' ? v : toDouble(v === null || v === undefined ? 'null' : String(v)));
+/** Coupon.fromMap */
+export function kuponOku(id: string, d: Record<string, unknown>): Kupon {
+  return {
+    code: id,
+    title: toStr(d.title),
+    description: toStr(d.description),
+    type: toStr(d.type, 'percent'),
+    value: kuponSayi(d.value),
+    minSpend: kuponSayi(d.min_spend),
+    maxDiscount: kuponSayi(d.max_discount),
+    validFrom: toDate(d.valid_from),
+    validUntil: toDate(d.valid_until),
+    agencyId: toStr(d.agency_id, 'all'),
+    shopId: toStr(d.shop_id, 'all'),
+    maxUses: toInt(d.max_uses),
+    usedCount: toInt(d.used_count),
+    active: d.active === true,
+  };
+}
+const yuzdelik = (c: Kupon) => c.type === 'percent';
+/** capFor */
+export function kuponTavani(c: Kupon, brut: number): number {
+  let d = yuzdelik(c) ? (brut * c.value) / 100 : c.value;
+  if (c.maxDiscount > 0) d = Math.min(d, c.maxDiscount);
+  return d < 0 ? 0 : d;
+}
+/** discountFor: mağaza indiriminden sonra kalanı aşmaz, alt limit altında 0, kuruşa AŞAĞI yuvarlanır. */
+export function kuponIndirimi(c: Kupon, brut: number, magazaSonrasi: number): number {
+  if (brut <= 0 || brut < c.minSpend) return 0;
+  const d = Math.min(kuponTavani(c, brut), magazaSonrasi);
+  if (d <= 0) return 0;
+  return Math.floor(d * 100) / 100;
+}
+export type KuponSorunu = 'ok' | 'notFound' | 'inactive' | 'notStarted' | 'expired' | 'exhausted' | 'otherAgency' | 'otherShop' | 'minSpend' | 'alreadyUsed' | 'zero';
+/** Coupon.check */
+export function kuponDenetle(c: Kupon, simdi: Date, shopId: string, misafirAcente: string, brut?: number | null, magazaSonrasi?: number | null): KuponSorunu {
+  if (!c.active) return 'inactive';
+  if (c.validFrom && simdi.getTime() < c.validFrom.getTime()) return 'notStarted';
+  if (c.validUntil && simdi.getTime() > c.validUntil.getTime()) return 'expired';
+  if (c.maxUses > 0 && c.usedCount >= c.maxUses) return 'exhausted';
+  if (!(c.agencyId === 'all' || c.agencyId === misafirAcente)) return 'otherAgency';
+  if (!(c.shopId === 'all' || c.shopId === shopId)) return 'otherShop';
+  if (brut !== null && brut !== undefined && brut > 0) {
+    if (brut < c.minSpend) return 'minSpend';
+    if (kuponIndirimi(c, brut, magazaSonrasi ?? brut) <= 0) return 'zero';
+  }
+  return 'ok';
+}
+/** CouponText._num: tam sayıysa ondalıksız, değilse 2 hane (nokta ile; Dart toStringAsFixed). */
+const kuponNum = (v: number) => (v === Math.round(v) ? v.toFixed(0) : v.toFixed(2));
+/** CouponText.value: "%10 indirim · en fazla 50,00 SAR" / "25,00 SAR indirim". */
+export function kuponDegerMetni(c: Kupon): string {
+  const bas = yuzdelik(c) ? `%${kuponNum(c.value)} indirim` : `${sar(c.value)} indirim`;
+  return [bas, yuzdelik(c) && c.maxDiscount > 0 ? `en fazla ${sar(c.maxDiscount)}` : null].filter(Boolean).join(' · ');
+}
+/** CouponText.minSpend */
+export const kuponAltLimitMetni = (c: Kupon) => (c.minSpend > 0 ? `en az ${sar(c.minSpend)} alışverişte` : '');
+/** CouponText.problem */
+export function kuponSorunMetni(p: KuponSorunu, c: Kupon | null): string {
+  switch (p) {
+    case 'ok': return '';
+    case 'notFound': return 'Kupon bulunamadı.';
+    case 'inactive': return 'Kupon pasif.';
+    case 'notStarted': return 'Kupon henüz başlamadı.';
+    case 'expired': return 'Kuponun süresi dolmuş.';
+    case 'exhausted': return 'Kupon kullanım sınırına ulaştı.';
+    case 'otherAgency': return 'Kupon bu misafirin acentesi için geçerli değil.';
+    case 'otherShop': return 'Kupon bu dükkanda geçerli değil.';
+    case 'minSpend': return `Bu kupon en az ${sar(c?.minSpend ?? 0)} alışverişte geçerli.`;
+    case 'alreadyUsed': return 'Misafir bu kuponu daha önce kullanmış.';
+    case 'zero': return 'Bu tutarda kupon indirimi uygulanamıyor.';
+  }
+}
+
+// ------------------------------------------------------------------ hesap (EsnafService.calculate)
+const yuvarla2 = (v: number) => Math.round(v * 100) / 100; // Dart roundToDouble (pozitifte aynı)
+export interface Hesap { discount: number; couponDiscount: number; payable: number; pointsSpent: number; pointsEarned: number }
+/** brüt → mağaza indirimi → kupon → ödenecek; puanla ödemede kuruş üzerinden gereken puan (yukarı). */
+export function hesapla(brut: number, indirimYuzde: number, tur: string, kupon: Kupon | null): Hesap {
+  const discount = yuvarla2((brut * indirimYuzde) / 100);
+  const afterShop = yuvarla2(brut - discount);
+  const couponDiscount = kupon ? kuponIndirimi(kupon, brut, afterShop) : 0;
+  let payable = yuvarla2(afterShop - couponDiscount);
+  if (payable < 0) payable = 0;
+  if (tur === ODEME.puan) {
+    const kurus = Math.round(payable * 100);
+    const birim = Math.round(PUAN_DEGERI * 100);
+    const gerek = Math.floor((kurus + birim - 1) / birim);
+    return { discount, couponDiscount, payable, pointsSpent: gerek, pointsEarned: 0 };
+  }
+  return { discount, couponDiscount, payable, pointsSpent: 0, pointsEarned: Math.floor(payable * PUAN_ORANI) };
+}
+
+/** ShopTransaction.toCreateMap (created_at sunucu zamanı veri katmanında eklenir). */
+export function islemKaydi(k: Kod, d: Dukkan, kasiyer: string, brut: number, tur: string, h: Hesap, not: string) {
+  return {
+    token_id: k.id,
+    shop_id: d.id,
+    shop_name: d.name,
+    shop_agency_id: d.agencyId,
+    guest_uid: k.guestUid,
+    guest_name: k.guestName,
+    guest_agency_id: k.agencyId,
+    amount_gross: brut,
+    discount_percent: d.discountPercent,
+    discount_amount: h.discount,
+    amount_net: h.payable,
+    payment_method: tur,
+    points_earned: h.pointsEarned,
+    points_spent: h.pointsSpent,
+    commission_percent: d.commissionPercent,
+    cashier_uid: kasiyer,
+    status: DURUM_OK,
+    note: not,
+    coupon_id: k.couponId,
+    coupon_discount: k.couponId === '' ? 0 : h.couponDiscount,
+  };
+}
+
+// ------------------------------------------------------------------ değerlendirme özeti ve CSV
+export interface DegerlendirmeOzeti { count: number; average: number; complaints: number; byStar: number[] }
+/** Ortalama yalnız 1–5 puanlılardan (0 = puansız kayıt sayılmaz). byStar[0] = 1 yıldız … byStar[4] = 5 yıldız. */
+export function degerlendirmeOzeti(liste: Iterable<Degerlendirme>): DegerlendirmeOzeti {
+  let count = 0, toplam = 0, puanli = 0, complaints = 0;
+  const byStar = [0, 0, 0, 0, 0];
+  for (const r of liste) {
+    count++;
+    if (r.complaint) complaints++;
+    if (r.rating >= 1) {
+      puanli++;
+      toplam += r.rating;
+      byStar[r.rating - 1]++;
+    }
+  }
+  return { count, average: puanli ? toplam / puanli : 0, complaints, byStar };
+}
+
+export const CSV_BASLIKLARI = ['Tarih', 'Saat', 'Misafir', 'Ödeme türü', 'Brüt (SAR)', 'İndirim %', 'İndirim (SAR)', 'Kupon', 'Kupon indirimi (SAR)', 'Ödenecek (SAR)', 'Kazanılan puan', 'Harcanan puan', 'Durum', 'İptal sebebi', 'Not', 'İşlem no'];
+const csvTarih = (d: Date | null) => (d ? `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}` : '');
+/** Tutarlar metin olarak TR biçiminde ("1.234,50"): Türkçe Excel doğru okur. */
+export function csvSatiri(t: Islem): string[] {
+  return [
+    csvTarih(t.createdAt), t.createdAt ? saat(t.createdAt) : '', t.guestName, odemeAdi(t.paymentMethod),
+    sayi(t.amountGross), String(t.discountPercent), sayi(t.discountAmount), t.couponId, sayi(t.couponDiscount), sayi(t.amountNet),
+    String(t.pointsEarned), String(t.pointsSpent), iptalMi(t) ? 'İptal' : 'Geçerli', t.cancelReason, t.note, t.id,
+  ];
+}
