@@ -108,6 +108,9 @@ export class DemoVeri {
     yay();
   }
   async leadDosyasi() {}
+  async apiJetonu() {
+    return '';
+  }
   async epostaKuyruga(e: unknown[]) {
     return e.length;
   }

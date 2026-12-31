@@ -214,6 +214,8 @@ export interface Veri {
   notEkle(leadId: string, metin: string): Promise<void>;
   leadSil(id: string): Promise<void>;
   leadDosyasi(lead: Lead): Promise<void>;
+  /** PHP API (api.rihven.com) çağrıları için oturum jetonu (gelen kutusu). */
+  apiJetonu(): Promise<string>;
 
   epostaKuyruga(e: EpostaTaslak[]): Promise<number>;
   epostalariDinle(cb: (e: Eposta[]) => void, hata: (e: Error) => void): () => void;

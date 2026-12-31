@@ -8,6 +8,7 @@ import { saha } from './saha';
 import { basvurular } from './basvurular';
 import { eposta, gelir, genel, iletisim, paketler, silme, yayin } from './bolumler';
 import { icerik } from './icerik';
+import { gelenKutusu } from './gelen-kutusu';
 import { rehber } from './rehber';
 import { bildirimler } from './bildirimler';
 import { ROL_AD, yayinBekliyor, type Kullanici, type Veri } from './tipler';
@@ -25,6 +26,7 @@ const BOLUMLER: Bolum<BolumId, Baglam>[] = [
   { id: 'basvurular', ad: 'Başvurular', ikon: 'gelen', grup: 'İletişim', ciz: (k, b, _g, ek) => basvurular(k, b, ek) },
   { id: 'destek', ad: 'Destek talepleri', ikon: 'mesaj', grup: 'İletişim', ciz: (k, b, _g, ek) => basvurular(k, b, ek, 'destek') },
   { id: 'bildirimler', ad: 'Bildirimler', ikon: 'zil', grup: 'İletişim', ciz: bildirimler },
+  { id: 'gelenkutusu', ad: 'Gelen kutusu', ikon: 'gelen', grup: 'İletişim', ciz: gelenKutusu },
   { id: 'eposta', ad: 'E-posta', ikon: 'posta', grup: 'İletişim', ciz: eposta },
   { id: 'silme', ad: 'Hesap silme', ikon: 'silme', grup: 'İletişim', ciz: silme },
   { id: 'paketler', ad: 'Paketler', ikon: 'paket', grup: 'Satış', ciz: paketler },

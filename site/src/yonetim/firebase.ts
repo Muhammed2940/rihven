@@ -145,6 +145,9 @@ export class FirebaseVeri implements Veri {
   leadSil(id: string) {
     return deleteDoc(doc(this.db, 'leads', id));
   }
+  apiJetonu() {
+    return this.auth.currentUser!.getIdToken();
+  }
   async leadDosyasi(lead: Lead) {
     if (!API_HAZIR) throw new Error('Dosya indirme PHP servisi (api) kurulunca çalışır.');
     const token = await this.auth.currentUser!.getIdToken();
