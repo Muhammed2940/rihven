@@ -1,7 +1,8 @@
 # Umre Rehberim web sistemi: mimari
 
 Mobil uygulamadan **ayrı depo**. Uygulama deposu: `C:\dev\umrerehberim` (Flutter). Bu depo yalnız web.
-Alan adı henüz belli değil; her yerde `ALAN` yer tutucusu kullanılır (tek ayar: `site.config` / `.env`).
+Alan adı `rihven.com` (kanonik `https://www.rihven.com`; tek ayar `site/src/data/ayarlar.json` `ALAN`). Site kendi VPS'imizde
+nginx ile yayınlanır: `sunucu/SITE_KURULUM.md` (Plesk planı bırakıldı; aşağıdaki Plesk anlatımı geçmiş kayıttır).
 
 ## 1. Genel resim
 

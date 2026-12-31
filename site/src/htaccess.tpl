@@ -57,6 +57,8 @@ AddDefaultCharset utf-8
     Header always set Cache-Control "no-store"
     Header always set Referrer-Policy "no-referrer"
     Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+    # Esnaf paneli QR okutma kamerayı kullanır.
+    Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=()"
   </If>
 </IfModule>
 

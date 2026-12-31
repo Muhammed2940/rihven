@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /yonetim/
 Disallow: /acente-paneli/
+Disallow: /esnaf-paneli/

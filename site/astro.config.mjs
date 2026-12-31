@@ -1,7 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
-import { readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ALAN, SITE_URL } from './src/config.ts';
@@ -21,6 +21,14 @@ function htaccess() {
         } catch {}
         const yollar = ['yonetim', 'acente-paneli', 'esnaf-paneli', ...sluglar].join('|');
         await writeFile(hedef, tpl.replaceAll('__ALAN__', ALAN).replaceAll('__PANEL_YOLLARI__', yollar), 'utf8');
+        // nginx karşılığı (sunucu/nginx/rihven-site.conf bunu include eder): web kökü DIŞINA, iş akışı sunucuya taşır.
+        const cikti = new URL('./sunucu-cikti/', import.meta.url);
+        await mkdir(cikti, { recursive: true });
+        await writeFile(
+          new URL('paneller.conf', cikti),
+          `# Derlemede üretilir (site/astro.config.mjs); elle düzenlemeyin.\nmap $uri $rihven_panel {\n    default 0;\n    ~^/(${yollar})/ 1;\n}\n`,
+          'utf8',
+        );
       },
     },
   };

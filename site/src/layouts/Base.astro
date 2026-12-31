@@ -4,7 +4,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import BakimKontrol from '../components/BakimKontrol.astro';
 import { DILLER, VARSAYILAN, YON, OG_YEREL, cevirmen, yol, type Dil } from '../i18n';
-import { SITE_URL } from '../config';
+import { DESTEK_YEDEK, SITE_URL, SIRKET } from '../config';
 
 interface Props {
   dil: Dil;
@@ -29,8 +29,18 @@ const anaSayfa = mutlak('/');
 const markaVerisi = {
   '@context': 'https://schema.org',
   '@graph': [
-    { '@type': 'WebSite', name: siteAdi, url: anaSayfa },
-    { '@type': 'Organization', name: siteAdi, url: anaSayfa, logo: mutlak(markaIkonu) },
+    { '@type': 'WebSite', name: siteAdi, alternateName: ['Rihven', 'RIHVEN', 'rihven.com'], url: anaSayfa, inLanguage: DILLER },
+    {
+      '@type': 'Organization',
+      name: siteAdi,
+      alternateName: ['Rihven', 'RIHVEN', 'rihven.com'],
+      url: anaSayfa,
+      logo: mutlak(markaIkonu),
+      ...(SIRKET.unvan ? { legalName: SIRKET.unvan } : {}),
+      ...(DESTEK_YEDEK.eposta1
+        ? { contactPoint: [{ '@type': 'ContactPoint', contactType: 'customer support', email: DESTEK_YEDEK.eposta1, availableLanguage: ['tr', 'en', 'ar'] }] }
+        : {}),
+    },
     {
       '@type': 'MobileApplication',
       name: siteAdi,

@@ -6,7 +6,12 @@
 #    workflow_call ile çağırır. Zamanlı çağrıda (kontrol: true) yönetim panelinin yazdığı Firestore verisi
 #    (site_icerik, paketler, platform_settings/app, acente_girisleri) son yayındakiyle aynıysa derlemeden çıkar.
 #    (GitHub zamanlı ve elle tetiklemeyi yalnız varsayılan daldaki iş akışında çalıştırır; o yüzden tetikleyici main'de.)
-# Aynı depo olduğu için ek gizli anahtar gerekmez: GITHUB_TOKEN (contents: write).
+# Aynı depo olduğu için gh-pages için ek gizli anahtar gerekmez: GITHUB_TOKEN (contents: write).
+# Kendi sunucumuz (www.rihven.com, nginx; sunucu/SITE_KURULUM.md): depo Settings > Secrets and variables > Actions'ta
+# SUNUCU_HOST, SUNUCU_KULLANICI, SUNUCU_SSH_ANAHTARI (yalnız bu iş için üretilmiş özel anahtar), SUNUCU_BILINEN
+# (ssh-keyscan satırı: sunucu kimliği sabitlenir) ve isteğe bağlı SUNUCU_PORT tanımlanınca site oraya da yüklenir;
+# o zaman gh-pages kopyası "noindex" önizlemeye döner (arama motorunda tek adres kalsın). Tanımlı değilse adım atlanır.
+# Zamanlı çağrıda gizli değişkenlerin gelmesi için main dalındaki site-zamanli.yml'de "secrets: inherit" gerekir.
 name: Site yayini
 
 on:
@@ -18,6 +23,17 @@ on:
         description: 'true: Firestore verisi son yayınla aynıysa derleme yapma'
         type: boolean
         default: false
+    secrets:
+      SUNUCU_HOST:
+        required: false
+      SUNUCU_KULLANICI:
+        required: false
+      SUNUCU_SSH_ANAHTARI:
+        required: false
+      SUNUCU_BILINEN:
+        required: false
+      SUNUCU_PORT:
+        required: false
 
 permissions:
   contents: write
@@ -34,6 +50,8 @@ env:
 jobs:
   yayin:
     runs-on: ubuntu-latest
+    env:
+      SUNUCU_HOST: ${{ secrets.SUNUCU_HOST }}
     steps:
       # Panelin yazdığı (herkese açık okunan) belgelerin imzası; yayınlanan sitedeki yayin.json ile karşılaştırılır.
       - name: Değişiklik var mı
@@ -80,9 +98,34 @@ jobs:
         run: |
           npm ci
           npm run build
-          node ../tool/gh_pages.mjs "$BASE" "$YAYIN_URL"
           # Panel "Son yayın" bilgisini ve zamanlı kontrol imzayı buradan okur (kişisel veri yok).
-          printf '{"zaman": "%s", "imza": "%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${{ steps.imza.outputs.imza }}" > dist-gh/yayin.json
+          printf '{"zaman": "%s", "imza": "%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${{ steps.imza.outputs.imza }}" > dist/yayin.json
+          # Sunucu kuruluysa gh-pages yalnız önizleme: noindex, kanonik adres www.rihven.com'da kalır.
+          if [ -n "$SUNUCU_HOST" ]; then ONIZLEME=noindex; else ONIZLEME=; fi
+          node ../tool/gh_pages.mjs "$BASE" "$YAYIN_URL" $ONIZLEME
+
+      - name: Sunucuya yayınla (www.rihven.com)
+        if: steps.imza.outputs.atla != '1' && env.SUNUCU_HOST != ''
+        env:
+          KULLANICI: ${{ secrets.SUNUCU_KULLANICI }}
+          ANAHTAR: ${{ secrets.SUNUCU_SSH_ANAHTARI }}
+          BILINEN: ${{ secrets.SUNUCU_BILINEN }}
+          PORT: ${{ secrets.SUNUCU_PORT }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$BILINEN" > ~/.ssh/known_hosts
+          printf '%s\n' "$ANAHTAR" > ~/.ssh/rihven && chmod 600 ~/.ssh/rihven
+          SSH="ssh -i $HOME/.ssh/rihven -p ${PORT:-22} -o StrictHostKeyChecking=yes -o BatchMode=yes"
+          HEDEF="$KULLANICI@$SUNUCU_HOST"
+          # Önce varlıklar (_astro, img), sonra sayfalar: yeni HTML eski varlığa işaret etmesin. --delete en sonda.
+          rsync -rlt --checksum -e "$SSH" --exclude '.htaccess' site/dist/_astro site/dist/img "$HEDEF:/var/www/rihven/site/"
+          rsync -rlt --checksum --delete --delay-updates -e "$SSH" --exclude '.htaccess' site/dist/ "$HEDEF:/var/www/rihven/site/"
+          rsync -t -e "$SSH" site/sunucu-cikti/paneller.conf "$HEDEF:/var/www/rihven/nginx/paneller.conf"
+          # Panel adresleri değiştiyse nginx yeniden yüklenir (sudoers: SITE_KURULUM.md §5). Olmazsa uyarı, yayın sürer.
+          $SSH "$HEDEF" 'sudo -n /usr/sbin/nginx -t -q && sudo -n /usr/bin/systemctl reload nginx' \
+            || echo "::warning::nginx yeniden yüklenemedi; panel adresi değiştiyse sunucuda elle: sudo nginx -t && sudo systemctl reload nginx"
+          rm -f ~/.ssh/rihven
 
       - name: gh-pages dalına yayınla
         if: steps.imza.outputs.atla != '1'

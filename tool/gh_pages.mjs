@@ -2,6 +2,8 @@
 // Plesk derlemesine dokunmaz (orada site kökte çalışır). Kullanım:
 //   cd site && npm run build && node ../tool/gh_pages.mjs [/rihven] [https://muhammed2940.github.io/rihven]
 // İkinci argüman: yayın adresi. Kanonik/OG/hreflang/site haritasındaki SITE_URL bununla değişir (SEO).
+// Üçüncü argüman "noindex": asıl site kendi sunucumuzdayken önizleme kopyası. Mutlak adresler (kanonik, OG, hreflang,
+// site haritası) asıl alan adında kalır, her sayfaya noindex eklenir, robots.txt tüm siteyi kapatır.
 import { cp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,11 +11,14 @@ import { fileURLToPath } from 'node:url';
 // Git Bash'te '/rihven' argümanı Windows yoluna çevrilebilir: MSYS_NO_PATHCONV=1 ile çalıştır.
 const BASE = (process.argv[2] || '/rihven').replace(/\/$/, '');
 const YAYIN_URL = (process.argv[3] || `https://muhammed2940.github.io${BASE}`).replace(/\/$/, '');
+const ONIZLEME = process.argv[4] === 'noindex';
 const { ALAN } = JSON.parse(await readFile(new URL('../site/src/data/ayarlar.json', import.meta.url), 'utf8'));
 const SITE_URL = `https://www.${ALAN}`; // config.ts ile aynı kural
 // Astro alan adını küçük harfe çevirir (www.ALAN → www.alan): büyük/küçük harf duyarsız değiştir.
 const siteDeseni = new RegExp(SITE_URL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
-const mutlakDegistir = (m) => m.replace(siteDeseni, YAYIN_URL);
+const mutlakDegistir = (m) => (ONIZLEME ? m : m.replace(siteDeseni, YAYIN_URL));
+const noindexEkle = (m) =>
+  !ONIZLEME || /<meta name="robots"/.test(m) ? m : m.replace('<head>', '<head><meta name="robots" content="noindex, nofollow">');
 const site = fileURLToPath(new URL('../site/', import.meta.url));
 const kaynak = join(site, 'dist');
 const hedef = join(site, 'dist-gh');
@@ -43,7 +48,7 @@ async function gez(dizin) {
     const yol = join(dizin, g.name);
     if (g.isDirectory()) await gez(yol);
     else if (g.name.endsWith('.html')) {
-      let m = mutlakDegistir(html(await readFile(yol, 'utf8')));
+      let m = noindexEkle(mutlakDegistir(html(await readFile(yol, 'utf8'))));
       // 404 sayfasının dil seçicisi /en/404/ gibi var olmayan yollara gider: dilin ana sayfasına çevir.
       if (g.name === '404.html') m = m.replace(new RegExp(`${BASE}/((?:en|ar)/)?404/`, 'g'), `${BASE}/$1`);
       await writeFile(yol, m);
@@ -54,4 +59,5 @@ async function gez(dizin) {
 }
 
 await gez(hedef);
-console.log(`GitHub Pages kopyası hazır: ${hedef} (BASE=${BASE}, URL=${YAYIN_URL})`);
+if (ONIZLEME) await writeFile(join(hedef, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
+console.log(`GitHub Pages kopyası hazır: ${hedef} (BASE=${BASE}, URL=${YAYIN_URL}${ONIZLEME ? ', önizleme: noindex' : ''})`);

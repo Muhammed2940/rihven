@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-gh/
+sunucu-cikti/
 .astro/
 .env
 .env.*

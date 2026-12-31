@@ -103,6 +103,15 @@ Play Store / App Store başvurusu bunları ister.
   - [x] E1 aşama 2: web'den yeni işlem (barkod okuyucu / yapıştırma / kamera ile QR, kupon, puan; uygulamadaki tek batch yazma), değerlendirmeler ekranı (ortalama, yıldız dağılımı, şikâyet süzgeci), işlem geçmişinden CSV, dükkan bilgilerinde canlı vitrin önizlemesi (uygulamadaki liste kartı + dükkan sayfası) (2026-12-31; kural değişikliği gerekmedi)
   - [ ] E1 hak ediş ekranı (settlements esnafa okuma izni: uygulama oturumundan kural isteği)
 
+## Alan adı ve sunucu (2026-12-31)
+- [x] `ALAN` = `rihven.com`; kanonik `https://www.rihven.com` (site haritası, robots, kanonik, hreflang, OG, JSON-LD)
+- [x] nginx yapılandırması `sunucu/nginx/rihven-site.conf` (htaccess karşılığı; rihven.com / rıhven.com → www, panellerde kamera izni) ve kurulum belgesi `sunucu/SITE_KURULUM.md`
+- [x] GitHub iş akışı: SUNUCU_* gizli değerleri tanımlanınca sunucuya rsync; gh-pages noindex önizleme olur
+- [ ] (SAHİP/sunucu) Let's Encrypt sertifikası (4 ad), nginx dosyası, yayın kullanıcısı + SSH anahtarı, GitHub gizli değerleri (`SITE_KURULUM.md` §1–5)
+- [ ] (SAHİP) Firebase Authorized domains: www.rihven.com, rihven.com; Search Console (DNS TXT) + site haritası
+- [ ] (SAHİP) E-posta DNS (MX/SPF/DMARC): `info@rihven.com` şu an ileti almıyor
+- [ ] (Uygulama oturumu) `site_config.dart` `SITE_URL` → `https://www.rihven.com` (HTTPS açılınca)
+
 ## Faz 5
 - [ ] Tam acente web paneli, white-label
 
