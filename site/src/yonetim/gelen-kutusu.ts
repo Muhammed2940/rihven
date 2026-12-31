@@ -1,7 +1,7 @@
 // Gelen kutusu: sunucudaki kurumsal posta kutusunu (info@rihven.com) panelde okuma, yanıtlama ve gönderme.
 // Veri PHP API'den gelir (/v1/admin/posta/*, sunucu: server/umre-api/src/Modules/Posta). Postalar sunucuda kalır;
 // panel yalnız gösterir. Giden posta sunucu → Brevo üzerinden çıkar (SPF/DKIM/DMARC geçer).
-import { API_URL } from '../config';
+import { API_URL, DESTEK_YEDEK } from '../config';
 import type { Baglam } from './baglam';
 import { GECERLI_EPOSTA } from './basvurular';
 import { alan, bildir, bos, boyutla, cekmece, doldur, dugme, el, hataGoster, hataKutu, ikon, kart, onayla, onceYaz, pencere, rozet, tarihSaat, yukleniyor } from '../panel-ortak/ui';
@@ -404,6 +404,10 @@ export function gelenKutusu(kok: HTMLElement, b: Baglam) {
 }
 
 // ---------- yazma penceresi ----------
+/** Her e-postaya eklenen kurumsal imza (tek kelimelik, imzasız postalar spama düşmeye daha yatkın). */
+const imza = (kutu: string) =>
+  ['', '', 'Saygılarımızla,', 'Rıhven Destek Ekibi', 'https://www.rihven.com', DESTEK_YEDEK.telefon1 ? `Tel: ${DESTEK_YEDEK.telefon1}` : '', kutu].filter((x, i) => i < 2 || x).join('\n');
+
 type Yazim = { tur: 'yeni' } | { tur: 'yanit' | 'tumu' | 'ilet'; ileti: Ileti; klasor: Klasor; metin: string };
 
 function yaz(api: PostaApi, kutu: string, sonra: () => unknown, y: Yazim) {
@@ -412,17 +416,17 @@ function yaz(api: PostaApi, kutu: string, sonra: () => unknown, y: Yazim) {
   let kime: string[] = [];
   let cc: string[] = [];
   let konu = '';
-  let metin = '';
+  let metin = imza(kutu);
   if (y.tur !== 'yeni') {
     const i = y.ileti;
     const once = i.konu.replace(/^\s*((re|fw|fwd|ynt|ilt)\s*:\s*)+/i, '');
     const alinti = `\n\n${tarihSaat(tarih(i.tarih))} tarihinde ${i.kimden.map(adresYaz).join(', ')} şunu yazdı:\n` + y.metin.split('\n').map((s) => `> ${s}`).join('\n');
     if (y.tur === 'ilet') {
       konu = `İlt: ${once}`;
-      metin = `\n\n---------- İletilen e-posta ----------\nKimden: ${i.kimden.map(adresYaz).join(', ')}\nTarih: ${tarihSaat(tarih(i.tarih))}\nKonu: ${i.konu}\nKime: ${i.kime.map(adresYaz).join(', ')}\n\n${y.metin}`;
+      metin = `${imza(kutu)}\n\n---------- İletilen e-posta ----------\nKimden: ${i.kimden.map(adresYaz).join(', ')}\nTarih: ${tarihSaat(tarih(i.tarih))}\nKonu: ${i.konu}\nKime: ${i.kime.map(adresYaz).join(', ')}\n\n${y.metin}`;
     } else {
       konu = `Ynt: ${once}`;
-      metin = alinti;
+      metin = imza(kutu) + alinti;
       const hedef = (i.yanit_adresi.length ? i.yanit_adresi : i.kimden).map((a) => a.adres);
       kime = hedef.filter((a) => a !== ben);
       if (!kime.length) kime = i.kime.map((a) => a.adres).filter((a) => a !== ben);
@@ -475,6 +479,6 @@ function yaz(api: PostaApi, kutu: string, sonra: () => unknown, y: Yazim) {
     ],
     true,
   );
-  setTimeout(() => (y.tur === 'yeni' ? kimeG : y.tur === 'ilet' ? kimeG : metinG).focus(), 0);
-  if (y.tur === 'yanit' || y.tur === 'tumu') setTimeout(() => metinG.setSelectionRange(0, 0), 0);
+  setTimeout(() => (y.tur === 'yeni' || y.tur === 'ilet' ? kimeG : metinG).focus(), 0);
+  setTimeout(() => metinG.setSelectionRange(0, 0), 0);
 }
