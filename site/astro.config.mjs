@@ -19,7 +19,7 @@ function htaccess() {
         try {
           sluglar = Object.keys(JSON.parse(await readFile(new URL('./src/data/acente-girisleri.json', import.meta.url), 'utf8'))).filter((s) => /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(s));
         } catch {}
-        const yollar = ['yonetim', 'acente-paneli', ...sluglar].join('|');
+        const yollar = ['yonetim', 'acente-paneli', 'esnaf-paneli', ...sluglar].join('|');
         await writeFile(hedef, tpl.replaceAll('__ALAN__', ALAN).replaceAll('__PANEL_YOLLARI__', yollar), 'utf8');
       },
     },

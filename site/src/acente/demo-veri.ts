@@ -59,7 +59,7 @@ export class DemoAcenteVeri implements AcenteVeri {
     setTimeout(() => this.cb?.(this.d), 50);
   }
   oturum(cb: (k: OturumKisi | null, hata?: GirisHatasi) => void) {
-    cb({ uid: 'demo', ad: 'Demo Acente Yetkilisi', rol: 'acente_admin', loginId: '2345678', agencyId: 'demo-acente' });
+    cb({ uid: 'demo', ad: 'Demo Acente Yetkilisi', rol: 'acente_admin', loginId: '2345678', agencyId: 'demo-acente', shopId: '' });
   }
   async girisYap() {}
   async cikis() {

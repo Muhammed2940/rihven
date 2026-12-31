@@ -1,7 +1,7 @@
 ---
 // Giriş: acente, esnaf ve yönetici girişlerinin tek kapısı (başlıktaki "Giriş" düğmesi). Metinler i18n/sayfa/giris.ts.
 // Paneller kök altında, dil öneki yok: /acente-paneli/, /yonetim/ (GitHub Pages'te tool/gh_pages.mjs öneki ekler).
-// Esnaf ve hacı/rehber girişleri mobil uygulamada. Site bakımdayken de açık kalır (components/BakimKontrol.astro).
+// Hacı/rehber girişi mobil uygulamada; esnaf paneli /esnaf-paneli/ (QR okutma uygulamada). Site bakımdayken de açık kalır (components/BakimKontrol.astro).
 import Base from '../../layouts/Base.astro';
 import Ikon from '../../components/Ikon.astro';
 import MagazaRozetleri from '../../components/MagazaRozetleri.astro';
@@ -15,7 +15,7 @@ const T = sayfaMetni(dil, GIRIS);
 
 const kartlar = [
   { id: 'acente', ikon: 'grupCanta', baslik: T.acenteBaslik, metin: T.acenteMetin, dugme: T.acenteDugme, href: '/acente-paneli/', not: T.acenteNot },
-  { id: 'esnaf', ikon: 'dukkan', baslik: T.esnafBaslik, metin: T.esnafMetin, dugme: '', href: '', not: T.esnafNot },
+  { id: 'esnaf', ikon: 'dukkan', baslik: T.esnafBaslik, metin: T.esnafMetin, dugme: T.esnafDugme, href: '/esnaf-paneli/', not: T.esnafNot },
   { id: 'yonetim', ikon: 'kalkan', baslik: T.yonetimBaslik, metin: T.yonetimMetin, dugme: T.yonetimDugme, href: '/yonetim/', not: T.yonetimNot },
 ] as const;
 ---
@@ -50,6 +50,11 @@ const kartlar = [
               </div>
             )}
             <p class="mt-3 text-sm text-emerald-900/75">{k.not}</p>
+            {k.id === 'esnaf' && (
+              <div class="mt-4">
+                <MagazaRozetleri dil={dil} />
+              </div>
+            )}
             {k.id === 'esnaf' && (
               <a href={yol(dil, '/esnaf/')} class="mt-2 text-sm font-semibold text-emerald-700">
                 {T.esnafBasvuru}

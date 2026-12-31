@@ -17,20 +17,30 @@ export function girisEpostasi(loginId: string): string {
   return id === KOK_ID ? KOK_EPOSTA : `id${id}@${ALAN}`;
 }
 
-export type PanelTuru = 'yonetim' | 'acente';
+/**
+ * Esnaf girişi: uygulamadaki EsnafConfig ile AYNI (lib/features/esnaf/esnaf_config.dart):
+ * kod (6 karakter, A-Z ve 2-9) + PIN (6 hane) → `esnaf_<kod küçük harf>@umrerehberim.app` / `esnaf-<pin>`.
+ */
+export const ESNAF_KOD_DESENI = /^[A-Z2-9]{6}$/;
+export const esnafEpostasi = (kod: string) => `esnaf_${kod.trim().toLowerCase()}@${ALAN}`;
+export const esnafSifresi = (pin: string) => `esnaf-${pin.trim()}`;
+
+export type PanelTuru = 'yonetim' | 'acente' | 'esnaf';
 /** Panel adresleri (site köküne göre). */
-export const PANEL_YOLU: Record<PanelTuru, string> = { yonetim: 'yonetim/', acente: 'acente-paneli/' };
-export const PANEL_AD: Record<PanelTuru, string> = { yonetim: 'Yönetim paneli', acente: 'Acente paneli' };
-/** Hangi rol hangi panele girer. Rehber ve esnafın ekranları mobil uygulamadadır. */
+export const PANEL_YOLU: Record<PanelTuru, string> = { yonetim: 'yonetim/', acente: 'acente-paneli/', esnaf: 'esnaf-paneli/' };
+export const PANEL_AD: Record<PanelTuru, string> = { yonetim: 'Yönetim paneli', acente: 'Acente paneli', esnaf: 'Esnaf paneli' };
+/** Hangi rol hangi panele girer. Rehberin ekranları mobil uygulamadadır. */
 export const PANEL_ROLLERI: Record<PanelTuru, string[]> = {
   yonetim: ['super_admin', 'yonetici', 'destek', 'muhasebe'],
   acente: ['acente_admin'],
+  esnaf: ['esnaf'],
 };
 
 /** Giriş ekranında gösterilen hata; yanlış panele girildiyse doğru panelin bağlantısı. */
 export type GirisHatasi = { mesaj: string; bag?: { metin: string; href: string } };
 
-export type OturumKisi = { uid: string; ad: string; rol: string; loginId: string; agencyId: string };
+/** shopId: yalnız esnafta (users/{uid}.shop_id; kurallardaki myShop()). */
+export type OturumKisi = { uid: string; ad: string; rol: string; loginId: string; agencyId: string; shopId: string };
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
@@ -68,15 +78,18 @@ async function kisiCoz(u: User, db: Firestore, panel: PanelTuru, beklenen?: Bekl
     const dogru = (Object.keys(PANEL_ROLLERI) as PanelTuru[]).find((p) => PANEL_ROLLERI[p].includes(rol));
     if (dogru) throw new GirisReddi({ mesaj: `Bu hesap ${PANEL_AD[dogru].toLocaleLowerCase('tr')} hesabı.`, bag: { metin: `${PANEL_AD[dogru]}ne git`, href: panelAdresi(dogru) } });
     if (rol === 'rehber') throw new GirisReddi({ mesaj: 'Rehber ekranları mobil uygulamada. Rıhven uygulamasına aynı ID ve şifreyle girin.' });
-    if (rol === 'esnaf') throw new GirisReddi({ mesaj: 'Esnaf ekranları şimdilik mobil uygulamada. Rıhven uygulamasına dükkân kodunuzla girin.' });
     throw new GirisReddi({ mesaj: `Bu hesabın ${PANEL_AD[panel].toLocaleLowerCase('tr')} yetkisi yok.` });
   }
   const agencyId = str(d.agency_id);
   if (panel === 'acente' && !agencyId) throw new GirisReddi({ mesaj: 'Hesabınız bir acenteye bağlı değil. Merkezle iletişime geçin.' });
   if (beklenen && agencyId !== beklenen.id)
     throw new GirisReddi({ mesaj: `Bu giriş sayfası ${beklenen.ad} acentesine ait. Kendi acentenizin giriş bağlantısını kullanın.`, bag: { metin: 'Genel acente girişine git', href: panelAdresi('acente') } });
+  if (panel === 'esnaf') {
+    const e = (u.email ?? '').match(/^esnaf_(.+)@/);
+    return { uid: u.uid, ad: str(d.user_name) || 'Esnaf', rol, loginId: (e?.[1] ?? '').toUpperCase(), agencyId, shopId: str(d.shop_id) };
+  }
   const m = (u.email ?? '').match(/^id(.+)@/);
-  return { uid: u.uid, ad: str(d.user_name) || (kok ? 'Kök yönetici' : 'Personel'), rol, loginId: kok ? KOK_ID : (m?.[1] ?? ''), agencyId };
+  return { uid: u.uid, ad: str(d.user_name) || (kok ? 'Kök yönetici' : 'Personel'), rol, loginId: kok ? KOK_ID : (m?.[1] ?? ''), agencyId, shopId: '' };
 }
 
 /** Oturum değişince cb: kişi, ya da null + (varsa) giriş hatası. Reddedilen oturum kapatılır. */
@@ -104,3 +117,15 @@ export async function girisYap(auth: Auth, loginId: string, sifre: string) {
 }
 
 export const cikisYap = (auth: Auth) => signOut(auth);
+
+/** Esnaf girişi (kod + PIN). Hata metinleri uygulamadaki esnafLogin* metinleriyle aynı. */
+export async function esnafGirisYap(auth: Auth, kod: string, pin: string) {
+  try {
+    await signInWithEmailAndPassword(auth, esnafEpostasi(kod), esnafSifresi(pin));
+  } catch (e) {
+    const k = (e as { code?: string }).code ?? '';
+    if (k === 'auth/too-many-requests') throw new Error('Çok fazla deneme yapıldı; biraz sonra tekrar deneyin.');
+    if (k === 'auth/network-request-failed') throw new Error('İnternet bağlantısı yok.');
+    throw new Error('Esnaf kodu ya da PIN hatalı.');
+  }
+}

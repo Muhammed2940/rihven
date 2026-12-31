@@ -36,7 +36,32 @@ export type GirisTanitim = { etiket: string; baslik: [string, string]; maddeler:
 /** Rıhven'in yanında gösterilen kurum (acente). Logo öneksiz PNG base64; yoksa ad baş harfleri. */
 export type OrtakMarka = { ad: string; logo: string };
 
+/** Giriş alanları (varsayılan: 7 haneli Kullanıcı ID + şifre). Esnaf: 6 karakterli esnaf kodu + 6 haneli PIN. */
+export type GirisAlanlari = {
+  idEtiket: string;
+  idYer: string;
+  idMaks: number;
+  idKlavye: 'numeric' | 'text';
+  /** Yazılan kimlik büyük harfe çevrilir (esnaf kodu). */
+  idBuyuk?: boolean;
+  sifreEtiket: string;
+  sifreYer: string;
+  sifreKlavye?: 'numeric' | 'text';
+  /** Gönderimden önce denetim; hata metni ya da ''. */
+  denetle: (id: string, sifre: string) => string;
+};
+const VARSAYILAN_ALANLAR: GirisAlanlari = {
+  idEtiket: 'Kullanıcı ID',
+  idYer: '7 haneli ID',
+  idMaks: 8,
+  idKlavye: 'numeric',
+  sifreEtiket: 'Şifre',
+  sifreYer: 'Şifreniz',
+  denetle: (id, sifre) => (!/^([1-9][0-9]{6}|[A-Za-z]{2}[0-9]{6})$/.test(id.trim()) || !sifre ? 'Kullanıcı ID 7 haneli olmalı; şifre boş olamaz.' : ''),
+};
+
 type GirisAyar = {
+  alanlar?: GirisAlanlari;
   altYazi: string;
   ipucu: string;
   girisYap: (id: string, sifre: string) => Promise<void>;
@@ -104,8 +129,10 @@ function yardimKutusu() {
 }
 
 export function girisEkrani(kok: HTMLElement, a: GirisAyar, hata?: GirisHatasi) {
-  const id = el('input', { type: 'text', inputmode: 'numeric', autocomplete: 'username', required: true, maxlength: '8', id: 'yn-id', placeholder: '7 haneli ID', spellcheck: 'false' });
-  const sifre = el('input', { type: 'password', autocomplete: 'current-password', required: true, id: 'yn-sifre', placeholder: 'Şifreniz' });
+  const al = a.alanlar ?? VARSAYILAN_ALANLAR;
+  const id = el('input', { type: 'text', inputmode: al.idKlavye, autocomplete: 'username', required: true, maxlength: String(al.idMaks), id: 'yn-id', placeholder: al.idYer, spellcheck: 'false', autocapitalize: al.idBuyuk ? 'characters' : 'off' });
+  if (al.idBuyuk) id.addEventListener('input', () => (id.value = id.value.toLocaleUpperCase('en')));
+  const sifre = el('input', { type: 'password', inputmode: al.sifreKlavye, autocomplete: 'current-password', required: true, id: 'yn-sifre', placeholder: al.sifreYer });
   const goster = el('button', { type: 'button', class: 'gr-goster', 'aria-label': 'Şifreyi göster', 'aria-pressed': 'false' }, ikon('goz', 18));
   goster.onclick = () => {
     const acik = sifre.type === 'password';
@@ -144,9 +171,9 @@ export function girisEkrani(kok: HTMLElement, a: GirisAyar, hata?: GirisHatasi) 
     { class: 'gr-form', novalidate: true, 'aria-labelledby': 'gr-baslik' },
     el('div', { class: 'gr-form-ust' }, el('span', { class: 'gr-guvenli' }, ikon('kilit', 14), 'Güvenli giriş'), el('span', { class: 'gr-panel-ad' }, a.altYazi)),
     el('div', { class: 'gr-form-bas' }, el('h2', { id: 'gr-baslik' }, 'Hoş geldiniz'), el('p', {}, a.ortak?.ad ? `${a.ortak.ad} hesabınızla giriş yapın.` : 'Hesabınızla giriş yapın.')),
-    el('label', { class: 'gr-alan', for: 'yn-id' }, 'Kullanıcı ID'),
+    el('label', { class: 'gr-alan', for: 'yn-id' }, al.idEtiket),
     el('div', { class: 'gr-girdi' }, ikon('kullanici', 18), id),
-    el('label', { class: 'gr-alan', for: 'yn-sifre' }, 'Şifre'),
+    el('label', { class: 'gr-alan', for: 'yn-sifre' }, al.sifreEtiket),
     el('div', { class: 'gr-girdi' }, ikon('kilit', 18), sifre, goster),
     capsUyari,
     mesaj,
@@ -156,8 +183,9 @@ export function girisEkrani(kok: HTMLElement, a: GirisAyar, hata?: GirisHatasi) 
   form.onsubmit = async (e) => {
     e.preventDefault();
     mesaj.hidden = true;
-    if (!/^([1-9][0-9]{6}|[A-Za-z]{2}[0-9]{6})$/.test(id.value.trim()) || !sifre.value) {
-      hataYaz({ mesaj: 'Kullanıcı ID 7 haneli olmalı; şifre boş olamaz.' });
+    const sorun = al.denetle(id.value, sifre.value);
+    if (sorun) {
+      hataYaz({ mesaj: sorun });
       return;
     }
     gonder.disabled = true;
@@ -351,6 +379,7 @@ export type BaslatAyar<V extends OturumluVeri<K>, K> = {
   /** Giriş ekranında Rıhven'in yanında gösterilecek kurum (ör. bu cihazda son giren acente). */
   ortak?: () => OrtakMarka | null;
   digerPanel?: { metin: string; href: string };
+  alanlar?: GirisAlanlari;
   veriKatmani: () => Promise<V>;
   kabuk: (veri: V, k: K) => () => void;
   /** Oturum açılınca / kapanınca (ör. bakım atlama bayrağı). */
@@ -380,7 +409,7 @@ export async function panelBaslat<V extends OturumluVeri<K>, K>(a: BaslatAyar<V,
         location.replace(location.pathname + location.search);
         return;
       }
-      return girisEkrani(a.kok, { altYazi: a.altYazi, ipucu: a.ipucu, tanitim: a.tanitim, ortak: a.ortak?.(), digerPanel: a.digerPanel, girisYap: (i, s) => veri.girisYap(i, s) }, hata);
+      return girisEkrani(a.kok, { altYazi: a.altYazi, ipucu: a.ipucu, tanitim: a.tanitim, ortak: a.ortak?.(), digerPanel: a.digerPanel, alanlar: a.alanlar, girisYap: (i, s) => veri.girisYap(i, s) }, hata);
     }
     a.girdi?.();
     kapat = a.kabuk(veri, k);

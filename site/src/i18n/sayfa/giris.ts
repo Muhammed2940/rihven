@@ -1,6 +1,6 @@
 // Giriş sayfası (/giris/): acente, esnaf ve yönetici girişlerinin tek kapısı. Başlıktaki "Giriş" düğmesi buraya gelir.
 // Paneller: /acente-paneli/ (acente yetkilisi), /yonetim/ (Rıhven personeli). Esnaf ve hacı/rehber ekranları mobil uygulamada
-// (panel-ortak/oturum.ts PANEL_ROLLERI; esnaf hesabı panele girmeye çalışırsa uygulamaya yönlendirilir).
+// (panel-ortak/oturum.ts PANEL_ROLLERI; esnaf hesabı /esnaf-paneli/ ile girer).
 import type { SayfaSozluk } from '../sayfa';
 
 export const GIRIS = {
@@ -12,8 +12,9 @@ export const GIRIS = {
     acenteDugme: 'Acente paneline gir',
     acenteNot: 'Acentenize özel giriş adresi verildiyse onu da kullanabilirsiniz.',
     esnafBaslik: 'Esnaf girişi',
-    esnafMetin: 'Anlaşmalı işletmeler hacılara özel indirimlerini, kampanyalarını ve hak edişlerini Rıhven uygulamasından yönetir.',
-    esnafNot: 'Uygulamayı indirin ve size verilen işletme bilgileriyle giriş yapın.',
+    esnafMetin: 'Anlaşmalı işletmeler satışlarını, işlem geçmişini ve dükkân bilgilerini esnaf panelinden izler. Misafirin QR kodu Rıhven uygulamasından okutulur.',
+    esnafDugme: 'Esnaf paneline gir',
+    esnafNot: 'Acentenizin verdiği esnaf kodu ve PIN ile giriş yapın; uygulamadaki girişle aynıdır.',
     esnafBasvuru: 'Henüz anlaşmalı değil misiniz? Başvurun',
     yonetimBaslik: 'Yönetici girişi',
     yonetimMetin: 'Rıhven merkez ekibi için: başvurular, acenteler, kişiler, bildirimler, site içeriği, paketler ve muhasebe.',
@@ -32,8 +33,9 @@ export const GIRIS = {
     acenteDugme: 'Open the agency panel',
     acenteNot: 'If your agency was given its own sign-in address, you can use that as well.',
     esnafBaslik: 'Merchant sign-in',
-    esnafMetin: 'Partner businesses manage their pilgrim discounts, campaigns and settlements in the Rıhven app.',
-    esnafNot: 'Download the app and sign in with the business details you were given.',
+    esnafMetin: 'Partner businesses follow their sales, transaction history and shop details in the merchant panel. Guest QR codes are scanned in the Rıhven app.',
+    esnafDugme: 'Open the merchant panel',
+    esnafNot: 'Sign in with the merchant code and PIN from your agency; the same as in the app.',
     esnafBasvuru: 'Not a partner yet? Apply',
     yonetimBaslik: 'Staff sign-in',
     yonetimMetin: 'For the Rıhven head office team: applications, agencies, people, notifications, site content, packages and accounting.',
@@ -52,8 +54,9 @@ export const GIRIS = {
     acenteDugme: 'الدخول إلى لوحة الوكالة',
     acenteNot: 'إذا خُصص لوكالتك عنوان دخول خاص، يمكنك استخدامه أيضًا.',
     esnafBaslik: 'دخول المتاجر',
-    esnafMetin: 'تدير المتاجر المتعاقدة خصومات الحجاج وحملاتها ومستحقاتها من تطبيق Rıhven.',
-    esnafNot: 'حمّل التطبيق وسجّل الدخول ببيانات المتجر التي أُعطيت لك.',
+    esnafMetin: 'تتابع المتاجر المتعاقدة مبيعاتها وسجل عملياتها وبيانات متجرها من لوحة المتاجر. ويُمسح رمز QR للضيف من تطبيق Rıhven.',
+    esnafDugme: 'الدخول إلى لوحة المتاجر',
+    esnafNot: 'سجّل الدخول برمز المتجر ورقم PIN اللذين أعطتهما لك وكالتك، كما في التطبيق.',
     esnafBasvuru: 'لست شريكًا بعد؟ قدّم طلبًا',
     yonetimBaslik: 'دخول الإدارة',
     yonetimMetin: 'لفريق مركز Rıhven: الطلبات والوكالات والأشخاص والإشعارات ومحتوى الموقع والباقات والمحاسبة.',

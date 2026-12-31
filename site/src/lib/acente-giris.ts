@@ -8,7 +8,7 @@ export const SLUG_DESENI = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 
 /** Sitenin kendi adresleriyle ve sistem yollarıyla çakışamaz. */
 export const AYRILMIS = new Set([
-  'tr', 'en', 'ar', 't', 'yonetim', 'acente-paneli', 'acente', 'esnaf', 'rehber', 'destek', 'paketler', 'ozellikler',
+  'tr', 'en', 'ar', 't', 'yonetim', 'acente-paneli', 'esnaf-paneli', 'acente', 'esnaf', 'rehber', 'destek', 'paketler', 'ozellikler',
   'hakkimizda', 'hesap-silme', 'full-umre', 'yasal', 'img', 'api', 'www', 'panel', 'admin', 'giris', 'login', 'rihven',
   'isletme', 'sitemap', 'robots', 'favicon', 'bakim', 'yayin', 'assets', '404', 'umre', 'hac',
 ]);

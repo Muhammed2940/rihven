@@ -4,7 +4,7 @@ Durum: plan (2026-12-12). Kaynak: uygulama deposu keşfi (`C:\dev\umrerehberim`,
 
 ## Sahip kararları (2026-12-12)
 - **Altyapı:** yönetim paneliyle aynı (Astro sayfası + düz TypeScript + Firebase JS SDK, D tasarımı). Flutter Web planı
-  bırakıldı. Adresler: acente `/acente-paneli/`, esnaf `/isletme/` (ikisi de `noindex`, site haritası dışı).
+  bırakıldı. Adresler: acente `/acente-paneli/`, esnaf `/esnaf-paneli/` (ikisi de `noindex`, site haritası dışı).
 - **Sıra:** önce acente paneli, sonra esnaf.
 - **Acente ilk sürümü:** hacılar ve oda dağılımı · sefer, otel, takvim · duyuru, merkez mesajı, SOS · canlı harita ve raporlar.
 - **Esnaf:** QR okutma (satış/indirim işlemi) uygulamada kalır; web paneli yalnız görüntüleme ve vitrin düzenleme.
@@ -26,7 +26,7 @@ istemciden doğrudan Firestore/RTDB'ye yapılıyor; web paneli bunları aynı al
 | Acente admini (`acente_admin`) | 7 haneli ID + şifre. AUTH_API açıksa PHP `/v1/auth/login` → custom token; ara modda `id<ID>@umrerehberim.app` e-posta/şifre | Ara modda doğrudan çalışır (yönetim paneliyle aynı `girisEpostasi`). AUTH_API modunda PHP'de `/v1/auth/login` için `panel_origins` CORS izni gerekir → **uygulama deposu işi** |
 | Esnaf (`esnaf`) | Dükkân kodu + 6 haneli PIN → `esnaf_<kod>@umrerehberim.app` / `esnaf-<pin>` | Doğrudan çalışır, sunucu gerekmez |
 Google/Apple oturumları panele giremez (kurallar personel yetkisi vermez); yönetim panelindeki kontrol aynen kullanılır.
-Rol uyuşmazsa (ör. acente admini `/isletme/`'ye girerse) doğru panelin bağlantısı gösterilir.
+Rol uyuşmazsa (ör. acente admini `/esnaf-paneli/`'ne girerse) doğru panelin bağlantısı gösterilir.
 
 ## Giriş ekranı ve acenteye özel adres (2026-12-12)
 - Tasarım (`panel-ortak/kabuk.ts` `girisEkrani`, `panel.css` `.gr-*`): solda zümrüt marka alanı — yönetimde büyük
@@ -118,6 +118,16 @@ Telsiz; acente ücretleri/muhasebe (kurallar acenteye kapalı, öyle kalır); `a
 okur, yazamaz — profil değişikliği "merkeze mesaj" ile istenir).
 
 ## Esnaf paneli (E1)
+**Aşama 1 yapıldı (2026-12-31), `/esnaf-paneli/`, kod `site/src/esnaf/`.** Uygulamayla eşdeğerlik kuralı: hesaplar,
+biçimler, sorgular ve metinler uygulamadaki esnaf ekranlarının birebir karşılığı (`esnaf/hesap.ts` başındaki kaynak
+listesi; `node --test tool/esnaf_hesap.test.mjs`). Uygulamada bunlardan biri değişirse web de aynı değişir.
+Aşama 1: ana sayfa (dükkan başlığı, pasif uyarısı, bugünün özeti, ödeme türü dağılımı, son 5 işlem), işlem geçmişi
+(Bugün / 7 gün / 30 gün / Özel ≤365 gün, ödeme türü süzgeci, ayrıntı, değerlendirme yıldızları, 24 saatlik iptal
+uygulamadaki gibi sebep + onayla, gün sonu raporu metni ve kopyalama), dükkan bilgilerim (açıklama, çalışma saatleri,
+telefon, WhatsApp, logo ≤150 KB). Kural değişikliği gerekmedi. Aşama 2: web'den yeni işlem (QR/kod + kupon),
+yorumlar listesi, CSV; hak ediş kural isteğinden sonra.
+
+Ön plan (ilk taslak):
 - **Özet:** bugün/hafta/ay ciro, indirim, işlem sayısı, ödeme türü dağılımı (`shop_transactions`, kendi dükkânı).
 - **İşlem geçmişi:** tarih süzgeci, ayrıntı, CSV dışa aktarma. 24 saat içinde iptal **uygulamada** kalır.
 - **Vitrin:** yalnız kuralların izin verdiği alanlar: `description, working_hours, phone, whatsapp, logo_base64`

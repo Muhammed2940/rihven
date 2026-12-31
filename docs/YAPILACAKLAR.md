@@ -99,7 +99,8 @@ Play Store / App Store başvurusu bunları ister.
   - [ ] Bildirimlerin uygulama TAMAMEN kapalıyken de düşmesi (FCM push): Worker'a CORS + `/push/duyuru` (acente/sefer konusu `agency_<id>`/`trip_<id>`), Worker adresi panele; uygulamada ön plan FCM bildirimi `notif_<id>` anahtarıyla (çift görünmesin). Uygulama oturumuna bildirilecek.
   - [x] Yönetim paneli "Konum ve SOS": tüm acentelerin açık SOS uyarıları (gördüm/çözüldü), acente süzgeçli canlı harita, menü sayacı ve yeni SOS bildirimi (2026-12-13; kural değişikliği gerekmedi)
   - [x] Sayfa bazlı web bakım modu, panelden yazılan başlık/metin ve hazır cümleler (2026-12-13)
-  - [ ] E1 esnaf paneli `/isletme/` (QR okutma uygulamada kalır)
+  - [x] E1 esnaf paneli aşama 1 `/esnaf-paneli/`: esnaf kodu + PIN girişi, ana sayfa özeti, işlem geçmişi (süzgeç, ayrıntı, 24 saatlik iptal, gün sonu raporu), dükkan bilgileri ve logo; hesaplar uygulamayla birebir, testli (2026-12-31)
+  - [ ] E1 aşama 2: web'den yeni işlem (QR/kod, kupon), yorumlar listesi, CSV; hak ediş (settlements kural isteğinden sonra)
 
 ## Faz 5
 - [ ] Tam acente web paneli, white-label
