@@ -23,14 +23,16 @@ type Anahtar =
   | 'fiyat'
   | 'sureKisi'
   | 'incele'
-  | 'telefonGorsel';
+  | 'telefonGorsel'
+  | 'metaBaslik';
 
 export const PAKETLER: SayfaSozluk<Anahtar> = {
   tr: {
     telefonGorsel: 'Rıhven uygulamasının ana ekranı: hava durumu, Cuma namazı ve paket seçimi',
     baslik: 'Uygulama Paketleri',
+    metaBaslik: 'Umre Paketleri ve Fiyatları',
     alt: 'Umre hazırlığından ibadet sırasında rehberliğe kadar, ihtiyaçlarınıza uygun dijital planı seçin.',
-    aciklama: 'Rıhven dijital paketleri ve Full Umre seyahat paketi: fiyatlar, kapsam ve karşılaştırma.',
+    aciklama: 'Umre paketleri ve fiyatları: Rıhven dijital umre rehberi paketleri ve uçak, vize, otel dahil Full Umre seyahat paketi. Kapsam ve karşılaştırma.',
     ucretsizAlt: 'Temel Umre rehberliği, herkes için ücretsiz.',
     umreAlt: 'Umre yolculuğunuzda ihtiyacınız olan tüm dijital rehberlik.',
     aileAlt: 'Aileniz veya arkadaş grubunuzla birlikte, daha avantajlı kullanım.',
@@ -52,6 +54,7 @@ export const PAKETLER: SayfaSozluk<Anahtar> = {
   en: {
     telefonGorsel: 'Rıhven app home screen: weather, Friday prayer and package selection',
     baslik: 'App Packages',
+    metaBaslik: 'Umrah Packages and Prices',
     alt: 'From preparing for Umrah to guidance during worship, choose the digital plan that fits your needs.',
     aciklama: 'Rıhven digital packages and the Full Umrah travel package: prices, coverage and comparison.',
     ucretsizAlt: 'Basic Umrah guidance, free for everyone.',
@@ -75,6 +78,7 @@ export const PAKETLER: SayfaSozluk<Anahtar> = {
   ar: {
     telefonGorsel: 'الشاشة الرئيسية لتطبيق Rıhven: الطقس وصلاة الجمعة واختيار الباقة',
     baslik: 'باقات التطبيق',
+    metaBaslik: 'باقات العمرة وأسعارها',
     alt: 'من الاستعداد للعمرة إلى الإرشاد أثناء العبادة، اختر الخطة الرقمية التي تناسب احتياجاتك.',
     aciklama: 'باقات Rıhven الرقمية وباقة العمرة الشاملة للسفر: الأسعار والمحتوى والمقارنة.',
     ucretsizAlt: 'إرشاد أساسي للعمرة، مجاني للجميع.',

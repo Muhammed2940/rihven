@@ -1,7 +1,8 @@
 {
   "site": {
     "ad": "Rıhven",
-    "aciklama": "Rıhven: dualar, Kur'an-ı Kerim, ezan vakitleri, kıble, gezilecek yerler, sesli rehber ve aile takibiyle umrenizde yanınızda olan rehber uygulaması."
+    "aciklama": "Umre rehberi uygulaması Rıhven: dualar, Kur'an-ı Kerim, ezan vakitleri, kıble, Mekke ve Medine gezilecek yerler, umre paketleri ve acenteler için kafile takibi.",
+    "anaBaslik": "Rıhven: Umre Rehberi, Umre Paketleri ve Acente Uygulaması"
   },
   "nav": {
     "anaSayfa": "Anasayfa",

@@ -6,7 +6,7 @@ export const ACENTE = {
   tr: {
     anlasmaliBaslik: 'Anlaşmalı acenteler',
     acenteAdres: 'Adres',
-    metaBaslik: 'Acenteler için',
+    metaBaslik: 'Umre Acenteleri İçin Kafile Yönetim Paneli',
     metaAciklama: 'Umre acenteleri için kafile, yolcu, program, otel ve canlı konum takibini tek panelde toplayan yönetim platformu. Ücretsiz demo talep edin.',
     rozet: 'Acente ve rehberler için dijital yönetim platformu',
     baslik: 'Kafilelerinizi tek merkezden yönetin',
@@ -76,7 +76,7 @@ export const ACENTE = {
   en: {
     anlasmaliBaslik: 'Partner agencies',
     acenteAdres: 'Address',
-    metaBaslik: 'For agencies',
+    metaBaslik: 'Umrah Agency Group Management Panel',
     metaAciklama: 'A management platform for Umrah agencies: groups, pilgrims, programme, hotels and live location in one panel. Request a free demo.',
     rozet: 'Digital management platform for agencies and guides',
     baslik: 'Manage your groups from one place',
@@ -144,7 +144,7 @@ export const ACENTE = {
   ar: {
     anlasmaliBaslik: 'الوكالات الشريكة',
     acenteAdres: 'العنوان',
-    metaBaslik: 'للوكالات',
+    metaBaslik: 'لوحة إدارة الأفواج لوكالات العمرة',
     metaAciklama: 'منصة إدارة لوكالات العمرة: الأفواج والمعتمرون والبرنامج والفنادق والموقع المباشر في لوحة واحدة. اطلب عرضًا تجريبيًا مجانيًا.',
     rozet: 'منصة إدارة رقمية للوكالات والمرشدين',
     baslik: 'أدر أفواجك من مكان واحد',

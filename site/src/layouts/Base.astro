@@ -19,7 +19,7 @@ interface Props {
 const { dil, yalin, baslik, aciklama, noindex = false } = Astro.props;
 const t = cevirmen(dil);
 const siteAdi = t('site.ad');
-const tamBaslik = baslik ? `${baslik} | ${siteAdi}` : siteAdi;
+const tamBaslik = baslik ? `${baslik} | ${siteAdi}` : yalin === '/' ? t('site.anaBaslik') : siteAdi;
 const acik = aciklama ?? t('site.aciklama');
 const mutlak = (p: string) => new URL(p, SITE_URL).href;
 const kanonik = mutlak(yol(dil, yalin));
@@ -66,6 +66,7 @@ const markaVerisi = {
     {!noindex && DILLER.map((d) => <link rel="alternate" hreflang={d} href={mutlak(yol(d, yalin))} />)}
     {!noindex && <link rel="alternate" hreflang="x-default" href={mutlak(yol(VARSAYILAN, yalin))} />}
     <meta name="theme-color" content="#235347" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png" />
     <link rel="icon" type="image/png" sizes="512x512" href={markaIkonu} />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
