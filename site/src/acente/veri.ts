@@ -234,6 +234,8 @@ export class FirebaseAcenteVeri implements AcenteVeri {
       // İlk şifre: personel sonradan gönderebilsin / Excel'e yazabilsin. Kural yoksa hesap yine açılır.
       await setDoc(doc(this.db, 'ilk_sifreler', hesap.uid), {
         agency_id: A, user_type: tur, login_id: hesap.loginId, sifre: hesap.sifre, created_at: serverTimestamp(),
+        // Kurallar en çok 7 gün ister; saat farkına karşı 6 gün.
+        expires_at: Timestamp.fromMillis(Date.now() + 6 * 86400000),
       }).catch(() => {});
       // Rol aynası (konum paylaşımı, rehber yetkisi).
       await set(ref(this.rtdb(), `roles/${hesap.uid}`), { role: tur, agencyId: A }).catch(() => {});
@@ -309,7 +311,9 @@ export class FirebaseAcenteVeri implements AcenteVeri {
   }
 
   async ilkSifreler() {
-    const s = await getDocs(query(collection(this.db, 'ilk_sifreler'), where('agency_id', '==', this.acenteId), where('user_type', 'in', ['misafir', 'rehber'])));
+    const s = await getDocs(query(collection(this.db, 'ilk_sifreler'), where('agency_id', '==', this.acenteId), where('user_type', 'in', ['misafir', 'rehber']),
+      // Süresi geçen ilk şifre kurallarca okunamaz; sorgu bunu açıkça dışlamalı (saat payı 5 dk).
+      where('expires_at', '>', Timestamp.fromMillis(Date.now() + 5 * 60000))));
     return new Map(s.docs.filter((x) => typeof x.data().sifre === 'string').map((x) => [x.id, x.data().sifre as string]));
   }
 

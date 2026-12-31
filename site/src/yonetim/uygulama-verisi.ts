@@ -251,7 +251,9 @@ export class UygulamaVerisi {
 
   /** ilk_sifreler/{uid}: personel giriş bilgisini sonradan gönderebilsin. Kural yoksa sessizce geçilir. */
   private ilkSifreYaz(uid: string, agencyId: string, rol: string, loginId: string, sifre: string) {
-    return setDoc(doc(this.db, 'ilk_sifreler', uid), { agency_id: agencyId, user_type: rol, login_id: loginId, sifre, created_at: serverTimestamp() })
+    return setDoc(doc(this.db, 'ilk_sifreler', uid), { agency_id: agencyId, user_type: rol, login_id: loginId, sifre, created_at: serverTimestamp(),
+      // Kurallar en çok 7 gün ister; saat farkına karşı 6 gün.
+      expires_at: Timestamp.fromMillis(Date.now() + 6 * 86400000) })
       .catch(() => {});
   }
 
