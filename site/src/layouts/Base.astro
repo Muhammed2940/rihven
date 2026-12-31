@@ -4,7 +4,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import BakimKontrol from '../components/BakimKontrol.astro';
 import { DILLER, VARSAYILAN, YON, OG_YEREL, cevirmen, yol, type Dil } from '../i18n';
-import { DESTEK_YEDEK, SITE_URL, SIRKET } from '../config';
+import { DESTEK_YEDEK, SITE_URL, SIRKET, SOSYAL } from '../config';
 
 interface Props {
   dil: Dil;
@@ -36,6 +36,7 @@ const markaVerisi = {
       alternateName: ['Rihven', 'RIHVEN', 'rihven.com'],
       url: anaSayfa,
       logo: mutlak(markaIkonu),
+      ...(SOSYAL.length ? { sameAs: SOSYAL.map((s) => s.url) } : {}),
       ...(SIRKET.unvan ? { legalName: SIRKET.unvan } : {}),
       ...(DESTEK_YEDEK.eposta1
         ? { contactPoint: [{ '@type': 'ContactPoint', contactType: 'customer support', email: DESTEK_YEDEK.eposta1, availableLanguage: ['tr', 'en', 'ar'] }] }

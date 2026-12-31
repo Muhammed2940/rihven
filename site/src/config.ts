@@ -22,6 +22,9 @@ export const RTDB_URL = 'https://umrerehberim-cc99e-default-rtdb.firebaseio.com'
 
 export const SITE_ADI = 'RIHVEN';
 
+/** Resmî sosyal medya hesapları: altbilgide gösterilir ve Google'a marka bilgisi (sameAs) olarak verilir. */
+export const SOSYAL: { ad: string; url: string }[] = [{ ad: 'Instagram', url: 'https://www.instagram.com/rihvenapp/' }];
+
 /** Firebase projesi (yalnız herkese açık platform_settings/app okuması için, derleme anında). */
 export const FIREBASE_PROJE = 'umrerehberim-cc99e';
 
