@@ -2,7 +2,7 @@
 import type { SahaSos } from './saha-verisi';
 import type { Kullanici, Lead, Rol, Veri } from './tipler';
 
-export type BolumId = 'genel' | 'acenteler' | 'kisiler' | 'saha' | 'mobilveriler' | 'muhasebe' | 'basvurular' | 'destek' | 'silme' | 'paketler' | 'gelir' | 'icerik' | 'rehber' | 'iletisim' | 'eposta' | 'yayin';
+export type BolumId = 'genel' | 'acenteler' | 'kisiler' | 'saha' | 'mobilveriler' | 'muhasebe' | 'basvurular' | 'destek' | 'silme' | 'paketler' | 'gelir' | 'icerik' | 'rehber' | 'iletisim' | 'eposta' | 'bildirimler' | 'yayin';
 
 /** Sözleşmedeki "Rol → yetki" tablosu (docs/YONETIM_SOZLESME.md). Kurallar aynı tabloyu uygular. */
 export const YETKI: Record<BolumId, Rol[]> = {
@@ -17,6 +17,8 @@ export const YETKI: Record<BolumId, Rol[]> = {
   destek: ['super_admin', 'yonetici', 'destek'],
   silme: ['super_admin', 'yonetici', 'destek'],
   eposta: ['super_admin', 'yonetici', 'destek'],
+  // Kurallar: notifications yazma/silme isGlobal() (sameAgency); genel_bildirimler yalnız isSuper() (bölüm içinde kilitli).
+  bildirimler: ['super_admin', 'yonetici'],
   icerik: ['super_admin', 'yonetici'],
   rehber: ['super_admin', 'yonetici'],
   yayin: ['super_admin', 'yonetici'],

@@ -57,6 +57,7 @@ export class DemoVeri {
   })();
   uygulama = demoUygulama();
   saha = demoSaha();
+  bildirim = demoBildirim();
   // Demo: panel kaydı yok (uygulamadaki veri aynen); kayıt işlemleri yalnız bellekte.
   rehber = (() => {
     const m = new Map<string, unknown>();
@@ -222,4 +223,30 @@ function demoSaha(): Veri['saha'] {
       return () => {};
     },
   } as unknown as S;
+}
+
+/** Bildirimler demo verisi: bellekte geçmiş; gönderilen kayıtlar listeye düşer. */
+function demoBildirim(): Veri['bildirim'] {
+  type B = Veri['bildirim'];
+  type K = Parameters<Parameters<B['gecmisDinle']>[0]>[0][number];
+  let l: K[] = [
+    { id: 'g1', tur: 'genel', baslik: 'Yeni sürüm yayında', mesaj: 'Rıhven 2.4 ile ezan hatırlatıcısı geldi. Uygulamayı mağazadan güncelleyin.', zaman: new Date(simdi - 26 * 3600e3), genelTur: 'guncelleme', acenteId: '', seferId: '', kisiye: false, gonderenAd: '', kaynak: '' },
+    { id: 'd1', tur: 'duyuru', baslik: 'Otobüs saati değişti', mesaj: 'Medine dönüşü otobüs 14.00 yerine 15.30\'da kalkacak.', zaman: new Date(simdi - 3 * 3600e3), genelTur: '', acenteId: 'demo_agency_hekzapot', seferId: 't1', kisiye: false, gonderenAd: 'Demo Yönetici', kaynak: 'yonetim' },
+  ];
+  const dinleyen = new Set<(l: K[]) => void>();
+  const yay = () => dinleyen.forEach((f) => f([...l].sort((a, b) => (b.zaman?.getTime() ?? 0) - (a.zaman?.getTime() ?? 0))));
+  return {
+    genelGonder: async (baslik: string, mesaj: string, tur: string) => { l = [{ id: `g${Date.now()}`, tur: 'genel', baslik, mesaj, zaman: new Date(), genelTur: tur, acenteId: '', seferId: '', kisiye: false, gonderenAd: '', kaynak: '' }, ...l]; yay(); return 'demo'; },
+    duyuruGonder: async (h: { acenteId: string; seferId?: string }[], baslik: string, mesaj: string) => {
+      l = [...h.map((x, i): K => ({ id: `d${Date.now()}_${i}`, tur: 'duyuru', baslik, mesaj, zaman: new Date(), genelTur: '', acenteId: x.acenteId, seferId: x.seferId ?? '', kisiye: false, gonderenAd: ben.ad, kaynak: 'yonetim' })), ...l];
+      yay();
+      return h.length;
+    },
+    seferler: async () => [
+      { id: 't1', ad: 'Şubat 2027 Mekke', yer: 'Mekke', baslangic: new Date(simdi + 40 * 864e5), bitis: new Date(simdi + 52 * 864e5) },
+      { id: 't2', ad: 'Şubat 2027 Medine', yer: 'Medine', baslangic: new Date(simdi + 52 * 864e5), bitis: new Date(simdi + 57 * 864e5) },
+    ],
+    gecmisDinle: (cb: (l: K[]) => void) => { dinleyen.add(cb); setTimeout(yay, 120); return () => dinleyen.delete(cb); },
+    sil: async (k: { id: string }) => { l = l.filter((x) => x.id !== k.id); yay(); },
+  } as unknown as B;
 }

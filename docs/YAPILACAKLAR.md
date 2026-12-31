@@ -95,6 +95,8 @@ Play Store / App Store başvurusu bunları ister.
   - [ ] A2b rehberler: hesap, sefer/hacı atama, takvim (şema: uygulama deposu `tool/REHBER_SEMA.md`)
   - [ ] A3 duyuru, merkez mesajı, SOS
   - [ ] A4 canlı harita, raporlar
+  - [x] Yönetim paneli "Bildirimler": tüm uygulamalara (genel_bildirimler, yalnız süper admin), seçilen acentelere ve acentelerin gruplarına/seferlerine (notifications) bildirim; hazır metinler, telefon önizlemesi, gönderilenler (süzgeç, arama, CSV, listeden kaldırma) (2026-12-31; kural değişikliği gerekmedi)
+  - [ ] Bildirimlerin uygulama TAMAMEN kapalıyken de düşmesi (FCM push): Worker'a CORS + `/push/duyuru` (acente/sefer konusu `agency_<id>`/`trip_<id>`), Worker adresi panele; uygulamada ön plan FCM bildirimi `notif_<id>` anahtarıyla (çift görünmesin). Uygulama oturumuna bildirilecek.
   - [x] Yönetim paneli "Konum ve SOS": tüm acentelerin açık SOS uyarıları (gördüm/çözüldü), acente süzgeçli canlı harita, menü sayacı ve yeni SOS bildirimi (2026-12-13; kural değişikliği gerekmedi)
   - [x] Sayfa bazlı web bakım modu, panelden yazılan başlık/metin ve hazır cümleler (2026-12-13)
   - [ ] E1 esnaf paneli `/isletme/` (QR okutma uygulamada kalır)

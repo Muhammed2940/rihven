@@ -203,6 +203,7 @@ export interface Veri {
   uygulama: import('./uygulama-verisi').UygulamaVerisi;
   saha: import('./saha-verisi').SahaVerisi;
   rehber: import('./rehber-verisi').RehberVerisi;
+  bildirim: import('./bildirim-verisi').BildirimVerisi;
   oturum(cb: (k: Kullanici | null, hata?: import('../panel-ortak/oturum').GirisHatasi) => void): void;
   girisYap(loginId: string, sifre: string): Promise<void>;
   cikis(): Promise<void>;

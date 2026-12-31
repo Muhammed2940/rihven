@@ -166,6 +166,19 @@ Derlemede `site/src/data/magaza.json` → `config.ts MAGAZA` (boşsa `data/ayarl
 - Gizli anahtarlar yalnız GitHub Secrets'ta: `ANTHROPIC_API_KEY`, `FIREBASE_SERVICE_ACCOUNT`. Yoksa iş atlanır.
 - Taslak sitede görünmez; personel kontrol edip "Göster" ile yayınlar.
 
+### Bildirimler (Yönetim > İletişim > Bildirimler) — sahip isteği 2026-12-31
+Yetki: süper admin, yönetici. Uygulamanın bugün dinlediği iki koleksiyona yazar (kural değişikliği gerekmedi):
+- **Tüm uygulamalar** → `genel_bildirimler/{autoId}`: `{title ≤80, message ≤600, tur: duyuru|guncelleme|degisiklik|bakim,
+  created_by == auth.uid, created_at == request.time}` (alanlar sabit). Yalnız `isSuper()` yazar/siler; yöneticide sekme kilitli.
+- **Acenteler** → seçilen her acente için bir `notifications/{autoId}`: `{title, message, user_token: null, agency_id,
+  created_at, created_by, created_by_ad, kaynak: 'yonetim'}` (acentenin tüm kullanıcıları).
+- **Gruplar (seferler)** → seçilen her sefer için aynı kayıt + `trip_id` (o seferin hacıları; acente yetkilisi ve rehber
+  acentenin tüm duyurularını görür). Yazma/silme `sameAgency()` → `isGlobal()`.
+- Gönderilenler: `genel_bildirimler` son 50 + `notifications` son 150 (`orderBy created_at desc`), "listeden kaldır" = belge silme.
+- Ulaşma: uygulama açık ya da arka planda çalışırken Firestore dinlenip yerel bildirim gösterilir (NotificationWatcher,
+  GenelBildirimWatcher); tamamen kapalıysa açılınca Bildirimler sayfasında görünür. Kapalı uygulamaya FCM push için Worker'a
+  CORS + `/push/duyuru` gerekir (YAPILACAKLAR'da açık madde). Kod: `site/src/yonetim/bildirimler.ts`, `bildirim-verisi.ts`.
+
 ### Destek talepleri
 Site formu → PHP `/v1/web/lead` (tur `destek`) → `leads` + `config.php bildirim_eposta` adresine e-posta.
 Yönetim > İletişim > "Destek talepleri" yalnız `tur == 'destek'` kayıtlarını gösterir (Başvurular ekranı, sabit tür).
@@ -214,4 +227,4 @@ Config (gizli klasör `config.php`, depoya girmez): `web_origins`, `panel_origin
 
 ## Panel bölümleri
 Genel bakış · Başvurular (tür sekmeleri, durum, notlar, e-posta) · Hesap silme · Paketler · Gelir ve ödemeler ·
-Site içeriği · Destek ve iletişim · Bakım modu · E-posta kuyruğu · Yayın. Yalnız canlı Firebase personel girişiyle çalışır; demo kipi kaldırıldı.
+Site içeriği · Destek ve iletişim · Bakım modu · E-posta kuyruğu · Bildirimler · Yayın. Yalnız canlı Firebase personel girişiyle çalışır; demo kipi kaldırıldı.
