@@ -1,7 +1,7 @@
 // Gelen kutusu: sunucudaki kurumsal posta kutusunu (info@rihven.com) panelde okuma, yanıtlama ve gönderme.
 // Veri PHP API'den gelir (/v1/admin/posta/*, sunucu: server/umre-api/src/Modules/Posta). Postalar sunucuda kalır;
 // panel yalnız gösterir. Giden posta sunucu → Brevo üzerinden çıkar (SPF/DKIM/DMARC geçer).
-import { API_URL, DESTEK_YEDEK } from '../config';
+import { API_URL } from '../config';
 import type { Baglam } from './baglam';
 import { GECERLI_EPOSTA } from './basvurular';
 import { LEAD_TUR_KISA } from './tipler';
@@ -45,6 +45,8 @@ function htmlMetin(html: string): string {
   return (d.body?.textContent ?? '').replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+type GonderVeri = { gonderen: string; kime: string[]; cc: string[]; konu: string; metin: string; imza_ad: string; imza_unvan: string; yanit?: { klasor: Klasor; uid: number } };
+
 class PostaApi {
   constructor(private b: Baglam) {}
   private async istek(yol: string, govde?: unknown): Promise<Response> {
@@ -53,8 +55,8 @@ class PostaApi {
     try {
       r = await fetch(API_URL + yol, {
         method: govde === undefined ? 'GET' : 'POST',
-        headers: { authorization: `Bearer ${jeton}`, ...(govde === undefined ? {} : { 'content-type': 'application/json' }) },
-        body: govde === undefined ? undefined : JSON.stringify(govde),
+        headers: { authorization: `Bearer ${jeton}`, ...(govde === undefined || govde instanceof FormData ? {} : { 'content-type': 'application/json' }) },
+        body: govde === undefined ? undefined : govde instanceof FormData ? govde : JSON.stringify(govde),
       });
     } catch {
       throw new Error('Posta sunucusuna ulaşılamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.');
@@ -100,9 +102,16 @@ class PostaApi {
   tasi(kutu: string, klasor: Klasor, uidler: number[], hedef: Klasor | 'sil') {
     return this.json('/v1/admin/posta/tasi', { kutu, klasor, uidler, hedef });
   }
-  gonder(kutu: string, v: { gonderen: string; kime: string[]; cc: string[]; konu: string; metin: string; yanit?: { klasor: Klasor; uid: number } }) {
-    return this.json<{ message_id: string; alici: number }>('/v1/admin/posta/gonder', { kutu, ...v });
+  gonder(kutu: string, v: GonderVeri, ekler: File[]) {
+    const f = new FormData();
+    f.append('veri', JSON.stringify({ kutu, ...v }));
+    ekler.forEach((d, n) => f.append(`ek${n}`, d, d.name));
+    return this.json<{ ok: boolean }>('/v1/admin/posta/gonder', f);
   }
+  onizleme(kutu: string, v: { gonderen: string; metin: string; imza_ad: string; imza_unvan: string }) {
+    return this.json<{ html: string }>('/v1/admin/posta/onizleme', { kutu, ...v }).then((r) => r.html);
+  }
+
 }
 
 /** Bölüm çizici (main.ts: ciz(kok, b)). */
@@ -405,9 +414,17 @@ export function gelenKutusu(kok: HTMLElement, b: Baglam) {
 }
 
 // ---------- yazma penceresi ----------
-/** Her e-postaya eklenen kurumsal imza (tek kelimelik, imzasız postalar spama düşmeye daha yatkın). */
-const imza = (kutu: string) =>
-  ['', '', 'Saygılarımızla,', 'Rıhven Destek Ekibi', 'https://www.rihven.com', DESTEK_YEDEK.telefon1 ? `Tel: ${DESTEK_YEDEK.telefon1}` : '', kutu].filter((x, i) => i < 2 || x).join('\n');
+const MAKS_EK = 10 * 1024 * 1024;
+const YASAK_EK = /\.(exe|bat|cmd|com|scr|pif|msi|vbs|vbe|js|jse|wsf|wsh|ps1|jar|lnk|hta|cpl|reg)$/i;
+/** İmzadaki ad/unvan tarayıcıda hatırlanır (gönderen adresine göre). */
+const imzaAnahtar = (g: string) => `rihven-imza:${g}`;
+const imzaOku = (g: string): { ad: string; unvan: string } => {
+  try {
+    return { ad: '', unvan: '', ...JSON.parse(localStorage.getItem(imzaAnahtar(g)) || '{}') };
+  } catch {
+    return { ad: '', unvan: '' };
+  }
+};
 
 type Yazim = { tur: 'yeni' } | { tur: 'yanit' | 'tumu' | 'ilet'; ileti: Ileti; klasor: Klasor; metin: string };
 
@@ -493,17 +510,17 @@ function yaz(api: PostaApi, b: Baglam, k: Kutu | undefined, sonra: () => unknown
   let kime: string[] = [];
   let cc: string[] = [];
   let konu = '';
-  let metin = imza(gonderen);
+  let metin = 'Sayın ,\n\n';
   if (y.tur !== 'yeni') {
     const i = y.ileti;
     const once = i.konu.replace(/^\s*((re|fw|fwd|ynt|ilt)\s*:\s*)+/i, '');
     const alinti = `\n\n${tarihSaat(tarih(i.tarih))} tarihinde ${i.kimden.map(adresYaz).join(', ')} şunu yazdı:\n` + y.metin.split('\n').map((x) => `> ${x}`).join('\n');
     if (y.tur === 'ilet') {
       konu = `İlt: ${once}`;
-      metin = `${imza(gonderen)}\n\n---------- İletilen e-posta ----------\nKimden: ${i.kimden.map(adresYaz).join(', ')}\nTarih: ${tarihSaat(tarih(i.tarih))}\nKonu: ${i.konu}\nKime: ${i.kime.map(adresYaz).join(', ')}\n\n${y.metin}`;
+      metin = `\n\n---------- İletilen e-posta ----------\nKimden: ${i.kimden.map(adresYaz).join(', ')}\nTarih: ${tarihSaat(tarih(i.tarih))}\nKonu: ${i.konu}\nKime: ${i.kime.map(adresYaz).join(', ')}\n\n${y.metin}`;
     } else {
       konu = `Ynt: ${once}`;
-      metin = imza(gonderen) + alinti;
+      metin = alinti;
       const hedef = (i.yanit_adresi.length ? i.yanit_adresi : i.kimden).map((a) => a.adres);
       kime = hedef.filter((a) => !bizim.has(a));
       if (!kime.length) kime = i.kime.map((a) => a.adres).filter((a) => !bizim.has(a));
@@ -521,11 +538,52 @@ function yaz(api: PostaApi, b: Baglam, k: Kutu | undefined, sonra: () => unknown
   const metinG = el('textarea', { rows: '12', dir: 'auto' }) as HTMLTextAreaElement;
   metinG.value = metin;
   metinG.oninput = () => boyutla(metinG);
-  // Gönderen değişince imzadaki adres de değişsin.
-  gonderenG.onchange = () => {
-    const eski = imza(gonderen);
-    gonderen = gonderenG.value;
-    if (metinG.value.includes(eski)) metinG.value = metinG.value.replace(eski, imza(gonderen));
+  // İmza: kurumsal HTML imza sunucuda eklenir; ad/unvan isteğe bağlı (boşsa bölüm adı kullanılır).
+  const imzaAdG = el('input', { type: 'text', maxlength: '80', placeholder: 'Ör. Ahmet Yılmaz (boşsa: Rıhven Destek)' }) as HTMLInputElement;
+  const imzaUnvanG = el('input', { type: 'text', maxlength: '80', placeholder: 'Ör. Müşteri Temsilcisi' }) as HTMLInputElement;
+  const imzaYukle = () => {
+    const x = imzaOku(gonderen);
+    imzaAdG.value = x.ad;
+    imzaUnvanG.value = x.unvan;
+  };
+  imzaYukle();
+  gonderenG.onchange = () => ((gonderen = gonderenG.value), imzaYukle());
+  // Ekler
+  const ekler: File[] = [];
+  const ekSec = el('input', { type: 'file', multiple: true, hidden: true }) as HTMLInputElement;
+  const ekListe = el('div', { class: 'yn-arac', style: { flexWrap: 'wrap', gap: '6px' } });
+  const ekCiz = () => {
+    const top = ekler.reduce((a, f) => a + f.size, 0);
+    doldur(
+      ekListe,
+      ...ekler.map((f, n) =>
+        el('span', { class: 'yn-rozet', style: { display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 8px' } }, ikon('belge'), el('bdi', {}, f.name), el('small', {}, boyutYaz(f.size)),
+          el('button', { type: 'button', class: 'yn-dugme yn-sade', style: { padding: '0 6px', minHeight: '0' }, title: 'Eki kaldır', 'aria-label': `${f.name} ekini kaldır`, onclick: () => (ekler.splice(n, 1), ekCiz()) }, '×')),
+      ),
+      dugme('Dosya ekle', () => ekSec.click(), 'sade', 'arti'),
+      el('small', { class: 'yn-alt-metin' }, ekler.length ? `${ekler.length} dosya · ${boyutYaz(top)} / 10 MB` : 'En fazla 10 dosya, toplam 10 MB'),
+    );
+  };
+  const ekEkle = (l: FileList | File[]) => {
+    for (const f of Array.from(l)) {
+      if (YASAK_EK.test(f.name)) { bildir(`Bu dosya türü güvenlik nedeniyle gönderilemez: ${f.name}`, 'hata'); continue; }
+      if (ekler.length >= 10) { bildir('En fazla 10 dosya eklenebilir.', 'hata'); break; }
+      if (ekler.reduce((a, x) => a + x.size, 0) + f.size > MAKS_EK) { bildir(`Eklerin toplamı 10 MB'ı geçemez: ${f.name}`, 'hata'); continue; }
+      ekler.push(f);
+    }
+    ekCiz();
+  };
+  ekSec.onchange = () => (ekSec.files && ekEkle(ekSec.files), (ekSec.value = ''));
+  metinG.addEventListener('dragover', (e) => e.preventDefault());
+  metinG.addEventListener('drop', (e) => {
+    if (e.dataTransfer?.files.length) (e.preventDefault(), ekEkle(e.dataTransfer.files));
+  });
+  ekCiz();
+  const onizle = async () => {
+    const html = await api.onizleme(kutu, { gonderen, metin: metinG.value, imza_ad: imzaAdG.value.trim(), imza_unvan: imzaUnvanG.value.trim() });
+    const f = el('iframe', { sandbox: '', title: 'E-posta önizlemesi', style: { width: '100%', height: '70vh', border: '0', borderRadius: '8px', background: '#f4f6f5' } }) as HTMLIFrameElement;
+    f.srcdoc = html;
+    pencere('Alıcının göreceği görünüm', el('div', {}, el('p', { class: 'yn-alt-metin' }, `Kimden: ${gonderenG.selectedOptions[0]?.textContent ?? gonderen} · Konu: ${konuG.value || '(konu yok)'}${ekler.length ? ` · ${ekler.length} ek` : ''}`), f), [{ metin: 'Kapat' }], true);
   };
   const bol = (x: string) => x.split(/[,;\s]+/).map((t) => t.trim()).filter(Boolean);
   const ekleAlan = (g: HTMLInputElement) => () =>
@@ -544,10 +602,13 @@ function yaz(api: PostaApi, b: Baglam, k: Kutu | undefined, sonra: () => unknown
       alan('Kime', satir(kimeG), 'Acente ve başvurulardan seçebilir ya da adresleri virgülle ayırarak yazabilirsiniz.'),
       alan('Bilgi (CC)', satir(ccG)),
       alan('Konu', konuG),
-      alan('İleti', metinG),
+      alan('İleti', metinG, 'Kurumsal imza, logo ve gizlilik notu gönderirken otomatik eklenir. Dosyaları buraya sürükleyip bırakabilirsiniz.'),
+      alan('Ekler', el('div', {}, ekListe, ekSec)),
+      el('details', {}, el('summary', {}, 'İmza bilgileri (isteğe bağlı)'), el('div', { class: 'yn-ikili', style: { marginTop: '8px' } }, alan('Ad Soyad', imzaAdG), alan('Unvan', imzaUnvanG))),
     ),
     [
       { metin: 'Vazgeç' },
+      { metin: 'Önizle', tik: async () => { await onizle(); return false; } },
       {
         metin: 'Gönder',
         tur: 'ana',
@@ -560,15 +621,18 @@ function yaz(api: PostaApi, b: Baglam, k: Kutu | undefined, sonra: () => unknown
           if (kk.length + c.length > 20) throw new Error('Bir e-posta en fazla 20 alıcıya gönderilebilir. Daha fazlası için E-posta bölümündeki toplu gönderimi kullanın.');
           if (!konuG.value.trim()) throw new Error('Konu yazın.');
           if (!metinG.value.trim()) throw new Error('İleti metni boş olamaz.');
+          localStorage.setItem(imzaAnahtar(gonderen), JSON.stringify({ ad: imzaAdG.value.trim(), unvan: imzaUnvanG.value.trim() }));
           await api.gonder(kutu, {
             gonderen,
+            imza_ad: imzaAdG.value.trim(),
+            imza_unvan: imzaUnvanG.value.trim(),
             kime: kk,
             cc: c,
             konu: konuG.value.trim(),
             metin: metinG.value,
             yanit: y.tur === 'yanit' || y.tur === 'tumu' ? { klasor: y.klasor, uid: y.ileti.uid } : undefined,
-          });
-          bildir(`E-posta gönderildi (${gonderen}): ${kk.join(', ')}`);
+          }, ekler);
+          bildir(`E-posta gönderildi (${gonderen}): ${kk.join(', ')}${ekler.length ? ` · ${ekler.length} ek` : ''}`);
           void sonra();
         },
       },
@@ -576,5 +640,5 @@ function yaz(api: PostaApi, b: Baglam, k: Kutu | undefined, sonra: () => unknown
     true,
   );
   setTimeout(() => (y.tur === 'yeni' || y.tur === 'ilet' ? kimeG : metinG).focus(), 0);
-  setTimeout(() => metinG.setSelectionRange(0, 0), 0);
+  setTimeout(() => (y.tur === 'yeni' ? metinG.setSelectionRange(6, 6) : metinG.setSelectionRange(0, 0)), 0);
 }
