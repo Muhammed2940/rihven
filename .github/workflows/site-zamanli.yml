@@ -24,6 +24,8 @@ jobs:
     uses: Muhammed2940/rihven/.github/workflows/site-yayin.yml@web
     with:
       kontrol: ${{ github.event_name == 'schedule' || !inputs.zorla }}
+    # Sunucuya yükleme anahtarları (SUNUCU_*) çağrılan iş akışına geçsin.
+    secrets: inherit
 
   rehber-ai:
     uses: Muhammed2940/rihven/.github/workflows/rehber-ai.yml@web
