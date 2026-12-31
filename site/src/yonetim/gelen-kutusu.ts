@@ -4,11 +4,12 @@
 import { API_URL, DESTEK_YEDEK } from '../config';
 import type { Baglam } from './baglam';
 import { GECERLI_EPOSTA } from './basvurular';
+import { LEAD_TUR_KISA } from './tipler';
 import { alan, bildir, bos, boyutla, cekmece, doldur, dugme, el, hataGoster, hataKutu, ikon, kart, onayla, onceYaz, pencere, rozet, tarihSaat, yukleniyor } from '../panel-ortak/ui';
 
 type Klasor = 'INBOX' | 'Sent' | 'Drafts' | 'Junk' | 'Trash';
 type KlasorBilgi = { ad: Klasor; toplam: number; okunmamis: number };
-type Kutu = { adres: string; ad: string; klasorler: KlasorBilgi[] };
+type Kutu = { adres: string; ad: string; klasorler: KlasorBilgi[]; gonderenler?: Adres[] };
 type Ozet = { uid: number; kimden: string; kime: string; konu: string; tarih: string | null; boyut: number; okundu: boolean; yildiz: boolean; yanitlandi: boolean };
 type Adres = { ad: string; adres: string };
 type Ileti = {
@@ -99,7 +100,7 @@ class PostaApi {
   tasi(kutu: string, klasor: Klasor, uidler: number[], hedef: Klasor | 'sil') {
     return this.json('/v1/admin/posta/tasi', { kutu, klasor, uidler, hedef });
   }
-  gonder(kutu: string, v: { kime: string[]; cc: string[]; konu: string; metin: string; yanit?: { klasor: Klasor; uid: number } }) {
+  gonder(kutu: string, v: { gonderen: string; kime: string[]; cc: string[]; konu: string; metin: string; yanit?: { klasor: Klasor; uid: number } }) {
     return this.json<{ message_id: string; alici: number }>('/v1/admin/posta/gonder', { kutu, ...v });
   }
 }
@@ -356,9 +357,9 @@ export function gelenKutusu(kok: HTMLElement, b: Baglam) {
         el(
           'div',
           { class: 'yn-arac', style: { flexWrap: 'wrap', marginTop: '12px' } },
-          klasor !== 'Sent' ? dugme('Yanıtla', () => (kapat(), yaz(api, kutu, yenile, { tur: 'yanit', ileti: i, klasor, metin })), 'ana', 'geri') : null,
-          i.kime.length + i.cc.length > 1 && klasor !== 'Sent' ? dugme('Tümünü yanıtla', () => (kapat(), yaz(api, kutu, yenile, { tur: 'tumu', ileti: i, klasor, metin })), 'sade', 'geri') : null,
-          dugme('İlet', () => (kapat(), yaz(api, kutu, yenile, { tur: 'ilet', ileti: i, klasor, metin })), 'sade', 'ileri'),
+          klasor !== 'Sent' ? dugme('Yanıtla', () => (kapat(), yaz(api, b, kutuBilgi(), yenile, { tur: 'yanit', ileti: i, klasor, metin })), 'ana', 'geri') : null,
+          i.kime.length + i.cc.length > 1 && klasor !== 'Sent' ? dugme('Tümünü yanıtla', () => (kapat(), yaz(api, b, kutuBilgi(), yenile, { tur: 'tumu', ileti: i, klasor, metin })), 'sade', 'geri') : null,
+          dugme('İlet', () => (kapat(), yaz(api, b, kutuBilgi(), yenile, { tur: 'ilet', ileti: i, klasor, metin })), 'sade', 'ileri'),
           dugme('Okunmadı yap', () => (kapat(), topluIsaret([i.uid], { okundu: false })), 'sade', 'posta'),
           klasor === 'INBOX' ? dugme('Gereksiz', () => (kapat(), topluTasi([i.uid], 'Junk')), 'sade', 'uyari') : null,
           klasor === 'Junk' || klasor === 'Trash' ? dugme('Gelen kutusuna taşı', () => (kapat(), topluTasi([i.uid], 'INBOX')), 'sade', 'gelen') : null,
@@ -383,7 +384,7 @@ export function gelenKutusu(kok: HTMLElement, b: Baglam) {
       'header',
       { class: 'yn-bolum-bas' },
       el('div', {}, el('h2', {}, 'Gelen kutusu'), el('p', {}, 'Kurumsal e-posta kutumuz. E-postalar kendi sunucumuzda durur; buradan okuyup yanıtlayabilir, yeni e-posta gönderebilirsiniz.')),
-      el('div', { class: 'yn-bas-sag' }, dugme('Yeni e-posta', () => yaz(api, kutu, yenile, { tur: 'yeni' }), 'ana', 'arti')),
+      el('div', { class: 'yn-bas-sag' }, dugme('Yeni e-posta', () => yaz(api, b, kutuBilgi(), yenile, { tur: 'yeni' }), 'ana', 'arti')),
     ),
     ustBilgi,
     kart(
@@ -410,45 +411,138 @@ const imza = (kutu: string) =>
 
 type Yazim = { tur: 'yeni' } | { tur: 'yanit' | 'tumu' | 'ilet'; ileti: Ileti; klasor: Klasor; metin: string };
 
-function yaz(api: PostaApi, kutu: string, sonra: () => unknown, y: Yazim) {
-  if (!kutu) return bildir('Posta kutusu henüz yüklenmedi.', 'hata');
-  const ben = kutu.toLowerCase();
+/** Alıcı seçici: acenteler ve başvurulardan arayıp çoklu seçim; seçilenler "Kime" alanına eklenir. */
+function aliciSec(b: Baglam, mevcut: string[], bitti: (adresler: string[]) => void) {
+  type Aday = { adres: string; ad: string; alt: string; tur: 'acente' | 'basvuru' };
+  let suz: 'hepsi' | 'acente' | 'basvuru' = 'hepsi';
+  let acenteler: Aday[] = [];
+  const secili = new Set(mevcut.map((x) => x.toLowerCase()));
+  const adaylar = (): Aday[] => {
+    const gorulen = new Set<string>();
+    const out: Aday[] = [];
+    const ekle = (a: Aday) => {
+      const k = a.adres.toLowerCase();
+      if (!a.adres || gorulen.has(k) || !GECERLI_EPOSTA.test(a.adres)) return;
+      gorulen.add(k);
+      out.push({ ...a, adres: k });
+    };
+    acenteler.forEach(ekle);
+    for (const l of b.leads) if (l.eposta) ekle({ adres: l.eposta, ad: l.ad || l.eposta, alt: `${LEAD_TUR_KISA[l.tur]} başvurusu${l.firma ? ` · ${l.firma}` : ''}`, tur: 'basvuru' });
+    return out;
+  };
+  const ara = el('input', { type: 'search', class: 'yn-ara', placeholder: 'Ad, firma ya da e-posta…', 'aria-label': 'Alıcı ara' }) as HTMLInputElement;
+  const sekmeler = el('div', { class: 'yn-sekmeler', role: 'group', 'aria-label': 'Alıcı türü' });
+  const sonuc = el('div', { class: 'yn-secim-liste' });
+  const sayac = el('p', { class: 'yn-alt-metin' });
+  const ciz = () => {
+    const hepsi = adaylar();
+    doldur(
+      sekmeler,
+      ...([['hepsi', 'Tümü'], ['acente', 'Acenteler'], ['basvuru', 'Başvurular']] as const).map(([k, ad]) =>
+        el('button', { type: 'button', class: suz === k ? 'secili' : '', 'aria-pressed': String(suz === k), onclick: () => ((suz = k), ciz()) }, ad, ' ', el('span', { class: 'yn-sayac' }, String(k === 'hepsi' ? hepsi.length : hepsi.filter((a) => a.tur === k).length))),
+      ),
+    );
+    const q = ara.value.trim().toLocaleLowerCase('tr');
+    const l = hepsi.filter((a) => (suz === 'hepsi' || a.tur === suz) && (!q || [a.ad, a.adres, a.alt].join(' ').toLocaleLowerCase('tr').includes(q)));
+    doldur(
+      sonuc,
+      ...(l.length
+        ? l.slice(0, 200).map((a) => {
+            const k = el('input', { type: 'checkbox', checked: secili.has(a.adres) }) as HTMLInputElement;
+            k.onchange = () => (k.checked ? secili.add(a.adres) : secili.delete(a.adres), (sayac.textContent = `${secili.size} alıcı seçili`));
+            return el('label', { class: 'yn-secim' }, k, el('span', {}, el('bdi', {}, a.ad)), el('small', { dir: 'ltr' }, a.adres), el('small', {}, a.alt));
+          })
+        : [bos(q ? 'Eşleşen kişi yok.' : 'Kayıtlı e-posta adresi yok.')]),
+    );
+    sayac.textContent = `${secili.size} alıcı seçili`;
+  };
+  ara.oninput = ciz;
+  const kapatAcente = b.veri.uygulama.acenteleriDinle(
+    (l) => {
+      acenteler = l.filter((a) => !a.demo && a.email).map((a) => ({ adres: a.email, ad: a.name, alt: 'Acente', tur: 'acente' as const }));
+      ciz();
+    },
+    () => {},
+  );
+  ciz();
+  pencere(
+    'Alıcı seç',
+    el('div', { class: 'yn-form' }, sekmeler, ara, sonuc, sayac),
+    [
+      { metin: 'Vazgeç' },
+      { metin: 'Seçilenleri ekle', tur: 'ana', tik: () => bitti([...secili]) },
+    ],
+    true,
+    kapatAcente,
+  );
+  setTimeout(() => ara.focus(), 0);
+}
+
+function yaz(api: PostaApi, b: Baglam, k: Kutu | undefined, sonra: () => unknown, y: Yazim) {
+  if (!k) return bildir('Posta kutusu henüz yüklenmedi.', 'hata');
+  const kutu = k.adres;
+  const gonderenler: Adres[] = k.gonderenler?.length ? k.gonderenler : [{ adres: kutu, ad: k.ad }];
+  const bizim = new Set(gonderenler.map((g) => g.adres.toLowerCase()));
+  bizim.add(kutu.toLowerCase());
+  // Yanıtta varsayılan gönderen: özgün e-postanın gönderildiği bizim adresimiz (ör. destek@'e geldiyse destek@'ten yanıt).
+  let gonderen = kutu;
+  if (y.tur !== 'yeni') {
+    const hedefimiz = [...y.ileti.kime, ...y.ileti.cc].map((a) => a.adres.toLowerCase()).find((a) => bizim.has(a));
+    if (hedefimiz) gonderen = hedefimiz;
+  }
   let kime: string[] = [];
   let cc: string[] = [];
   let konu = '';
-  let metin = imza(kutu);
+  let metin = imza(gonderen);
   if (y.tur !== 'yeni') {
     const i = y.ileti;
     const once = i.konu.replace(/^\s*((re|fw|fwd|ynt|ilt)\s*:\s*)+/i, '');
-    const alinti = `\n\n${tarihSaat(tarih(i.tarih))} tarihinde ${i.kimden.map(adresYaz).join(', ')} şunu yazdı:\n` + y.metin.split('\n').map((s) => `> ${s}`).join('\n');
+    const alinti = `\n\n${tarihSaat(tarih(i.tarih))} tarihinde ${i.kimden.map(adresYaz).join(', ')} şunu yazdı:\n` + y.metin.split('\n').map((x) => `> ${x}`).join('\n');
     if (y.tur === 'ilet') {
       konu = `İlt: ${once}`;
-      metin = `${imza(kutu)}\n\n---------- İletilen e-posta ----------\nKimden: ${i.kimden.map(adresYaz).join(', ')}\nTarih: ${tarihSaat(tarih(i.tarih))}\nKonu: ${i.konu}\nKime: ${i.kime.map(adresYaz).join(', ')}\n\n${y.metin}`;
+      metin = `${imza(gonderen)}\n\n---------- İletilen e-posta ----------\nKimden: ${i.kimden.map(adresYaz).join(', ')}\nTarih: ${tarihSaat(tarih(i.tarih))}\nKonu: ${i.konu}\nKime: ${i.kime.map(adresYaz).join(', ')}\n\n${y.metin}`;
     } else {
       konu = `Ynt: ${once}`;
-      metin = imza(kutu) + alinti;
+      metin = imza(gonderen) + alinti;
       const hedef = (i.yanit_adresi.length ? i.yanit_adresi : i.kimden).map((a) => a.adres);
-      kime = hedef.filter((a) => a !== ben);
-      if (!kime.length) kime = i.kime.map((a) => a.adres).filter((a) => a !== ben);
-      if (y.tur === 'tumu') cc = [...i.kime, ...i.cc].map((a) => a.adres).filter((a) => a !== ben && !kime.includes(a));
+      kime = hedef.filter((a) => !bizim.has(a));
+      if (!kime.length) kime = i.kime.map((a) => a.adres).filter((a) => !bizim.has(a));
+      if (y.tur === 'tumu') cc = [...i.kime, ...i.cc].map((a) => a.adres).filter((a) => !bizim.has(a) && !kime.includes(a));
     }
   }
+  const gonderenG = el(
+    'select',
+    { 'aria-label': 'Gönderen adres' },
+    ...gonderenler.map((g) => el('option', { value: g.adres, selected: g.adres === gonderen }, `${g.ad} <${g.adres}>`)),
+  ) as HTMLSelectElement;
   const kimeG = el('input', { type: 'text', value: kime.join(', '), placeholder: 'ornek@alan.com, ikinci@alan.com', dir: 'ltr', autocomplete: 'off' }) as HTMLInputElement;
   const ccG = el('input', { type: 'text', value: cc.join(', '), placeholder: 'İsteğe bağlı', dir: 'ltr', autocomplete: 'off' }) as HTMLInputElement;
   const konuG = el('input', { type: 'text', value: konu, maxlength: '300' }) as HTMLInputElement;
   const metinG = el('textarea', { rows: '12', dir: 'auto' }) as HTMLTextAreaElement;
   metinG.value = metin;
   metinG.oninput = () => boyutla(metinG);
-  const bol = (s: string) => s.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean);
+  // Gönderen değişince imzadaki adres de değişsin.
+  gonderenG.onchange = () => {
+    const eski = imza(gonderen);
+    gonderen = gonderenG.value;
+    if (metinG.value.includes(eski)) metinG.value = metinG.value.replace(eski, imza(gonderen));
+  };
+  const bol = (x: string) => x.split(/[,;\s]+/).map((t) => t.trim()).filter(Boolean);
+  const ekleAlan = (g: HTMLInputElement) => () =>
+    aliciSec(b, bol(g.value), (l) => {
+      const birlesik = [...new Set([...bol(g.value).map((x) => x.toLowerCase()), ...l])];
+      g.value = birlesik.join(', ');
+    });
+  const satir = (g: HTMLInputElement) => el('div', { class: 'yn-arac', style: { gap: '8px', alignItems: 'stretch' } }, el('div', { style: { flex: '1' } }, g), dugme('Listeden seç', ekleAlan(g), 'sade', 'kullanici'));
   const baslik = y.tur === 'yeni' ? 'Yeni e-posta' : y.tur === 'ilet' ? 'E-postayı ilet' : 'Yanıtla';
   pencere(
     baslik,
     el(
       'div',
       { class: 'yn-form' },
-      el('p', { class: 'yn-alt-metin' }, `Gönderen: ${kutu}`),
-      alan('Kime', kimeG, 'Birden çok adresi virgülle ayırın.'),
-      alan('Bilgi (CC)', ccG),
+      alan('Gönderen', gonderenG, 'Yanıtlar hangi adresi seçerseniz seçin bu gelen kutusuna düşer.'),
+      alan('Kime', satir(kimeG), 'Acente ve başvurulardan seçebilir ya da adresleri virgülle ayırarak yazabilirsiniz.'),
+      alan('Bilgi (CC)', satir(ccG)),
       alan('Konu', konuG),
       alan('İleti', metinG),
     ),
@@ -458,21 +552,23 @@ function yaz(api: PostaApi, kutu: string, sonra: () => unknown, y: Yazim) {
         metin: 'Gönder',
         tur: 'ana',
         tik: async () => {
-          const k = bol(kimeG.value);
+          const kk = bol(kimeG.value);
           const c = bol(ccG.value);
-          const hatali = [...k, ...c].find((a) => !GECERLI_EPOSTA.test(a));
-          if (!k.length) throw new Error('En az bir alıcı yazın.');
+          const hatali = [...kk, ...c].find((a) => !GECERLI_EPOSTA.test(a));
+          if (!kk.length) throw new Error('En az bir alıcı yazın ya da listeden seçin.');
           if (hatali) throw new Error(`Geçersiz adres: ${hatali}`);
+          if (kk.length + c.length > 20) throw new Error('Bir e-posta en fazla 20 alıcıya gönderilebilir. Daha fazlası için E-posta bölümündeki toplu gönderimi kullanın.');
           if (!konuG.value.trim()) throw new Error('Konu yazın.');
           if (!metinG.value.trim()) throw new Error('İleti metni boş olamaz.');
           await api.gonder(kutu, {
-            kime: k,
+            gonderen,
+            kime: kk,
             cc: c,
             konu: konuG.value.trim(),
             metin: metinG.value,
             yanit: y.tur === 'yanit' || y.tur === 'tumu' ? { klasor: y.klasor, uid: y.ileti.uid } : undefined,
           });
-          bildir(`E-posta gönderildi: ${k.join(', ')}`);
+          bildir(`E-posta gönderildi (${gonderen}): ${kk.join(', ')}`);
           void sonra();
         },
       },
