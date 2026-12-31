@@ -100,7 +100,7 @@ Play Store / App Store başvurusu bunları ister.
   - [x] Yönetim paneli "Konum ve SOS": tüm acentelerin açık SOS uyarıları (gördüm/çözüldü), acente süzgeçli canlı harita, menü sayacı ve yeni SOS bildirimi (2026-12-13; kural değişikliği gerekmedi)
   - [x] Sayfa bazlı web bakım modu, panelden yazılan başlık/metin ve hazır cümleler (2026-12-13)
   - [x] E1 esnaf paneli aşama 1 `/esnaf-paneli/`: esnaf kodu + PIN girişi, ana sayfa özeti, işlem geçmişi (süzgeç, ayrıntı, 24 saatlik iptal, gün sonu raporu), dükkan bilgileri ve logo; hesaplar uygulamayla birebir, testli (2026-12-31)
-  - [x] E1 aşama 2: web'den yeni işlem (barkod okuyucu / yapıştırma / kamera ile QR, kupon, puan; uygulamadaki tek batch yazma), değerlendirmeler ekranı (ortalama, yıldız dağılımı, şikâyet süzgeci), işlem geçmişinden CSV (2026-12-31; kural değişikliği gerekmedi)
+  - [x] E1 aşama 2: web'den yeni işlem (barkod okuyucu / yapıştırma / kamera ile QR, kupon, puan; uygulamadaki tek batch yazma), değerlendirmeler ekranı (ortalama, yıldız dağılımı, şikâyet süzgeci), işlem geçmişinden CSV, dükkan bilgilerinde canlı vitrin önizlemesi (uygulamadaki liste kartı + dükkan sayfası) (2026-12-31; kural değişikliği gerekmedi)
   - [ ] E1 hak ediş ekranı (settlements esnafa okuma izni: uygulama oturumundan kural isteği)
 
 ## Faz 5

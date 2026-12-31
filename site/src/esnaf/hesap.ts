@@ -52,7 +52,7 @@ export const ODEME_TURLERI = ['nakit', 'kart', 'puan'] as const;
 /** EsnafFmt.methodLabel: bilinmeyen tür "Nakit" görünür (uygulamadaki switch'in varsayılanı). */
 export const odemeAdi = (m: string) => (m === ODEME.kart ? 'Kredi kartı' : m === ODEME.puan ? 'Puan' : 'Nakit');
 /** EsnafFmt.methodColor (uygulama paleti). */
-export const odemeRengi = (m: string) => (m === ODEME.kart ? '#163832' : m === ODEME.puan ? '#8EB69B' : '#235347');
+export const odemeRengi = (m: string) => (m === ODEME.kart ? '#0B2B26' : m === ODEME.puan ? '#8EB69B' : '#235347');
 
 // ------------------------------------------------------------------ modeller
 export const DURUM_OK = 'ok';
@@ -136,7 +136,17 @@ export interface Dukkan {
   isActive: boolean;
   merchantCode: string;
   commissionPercent: number;
+  hasLocation: boolean;
 }
+/** ShopModel._toDouble: sayı ya da virgüllü/noktalı metin; diğerleri null. */
+function konumSayi(v: unknown): number | null {
+  if (typeof v === 'number') return v;
+  if (typeof v !== 'string') return null;
+  const t = v.replace(/,/g, '.').trim();
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t)) return null;
+  return Number(t);
+}
+
 /** ShopModel.fromMap (esnaf panelinin kullandığı alanlar). */
 export function dukkanOku(id: string, d: Record<string, unknown>): Dukkan {
   return {
@@ -156,6 +166,7 @@ export function dukkanOku(id: string, d: Record<string, unknown>): Dukkan {
     isActive: d.is_active !== false,
     merchantCode: toStr(d.merchant_code),
     commissionPercent: toInt(d.commission_percent),
+    hasLocation: konumSayi(d.latitude) !== null && konumSayi(d.longitude) !== null,
   };
 }
 /** ShopLogo: "data:...;base64,xxx" ya da öneksiz base64 → img src (yoksa ''). Uygulama PNG/JPEG baytlarını çözer. */

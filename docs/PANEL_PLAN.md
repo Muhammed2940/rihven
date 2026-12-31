@@ -128,7 +128,8 @@ telefon, WhatsApp, logo ≤150 KB). Kural değişikliği gerekmedi.
 **Aşama 2 yapıldı (2026-12-31):** yeni işlem (`esnaf/yeni-islem.ts`, merchant_transaction_screen karşılığı: kod okuma
 kasadaki barkod okuyucu / yapıştırma / BarcodeDetector destekli tarayıcıda kamera; misafir kartı ve 2 dk geri sayım,
 kupon denetimi, tutar, ödeme türü, puan yeterliliği, canlı hesap, uygulamadaki tek batch yazma ve hata eşlemesi),
-değerlendirmeler ekranı, işlem geçmişinden CSV (`;` ayraçlı, TR sayı biçimi). Kalan: hak ediş (kural isteğinden sonra).
+değerlendirmeler ekranı, işlem geçmişinden CSV (`;` ayraçlı, TR sayı biçimi), dükkan bilgilerinde canlı vitrin
+önizlemesi (ShopCard + shop_detail_screen; logosuz dükkanın harf rengi Dart hashCode'a bağlı olduğundan yaklaşık). Kalan: hak ediş (kural isteğinden sonra).
 
 Ön plan (ilk taslak):
 - **Özet:** bugün/hafta/ay ciro, indirim, işlem sayısı, ödeme türü dağılımı (`shop_transactions`, kendi dükkânı).

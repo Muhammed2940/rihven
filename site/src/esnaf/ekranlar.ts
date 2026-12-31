@@ -487,8 +487,9 @@ export function dukkan(kok: HTMLElement, b: Baglam) {
     const dosya = el('input', { type: 'file', accept: 'image/*', hidden: true });
     const kaldir = dugme('Logoyu kaldır', () => {
       logo = '';
-      logoCiz();
+      logoCizici();
     }, 'sade', 'silme');
+    let logoCizici: () => void = () => {};
     const logoCiz = () => {
       doldur(onizleme, logoDaire({ logoBase64: logo, name: d.name }, 104));
       kaldir.hidden = !logo;
@@ -499,7 +500,7 @@ export function dukkan(kok: HTMLElement, b: Baglam) {
       if (!f) return;
       try {
         logo = await logoKodla(f);
-        logoCiz();
+        logoCizici();
       } catch (e) {
         hataGoster(e);
       }
@@ -520,15 +521,31 @@ export function dukkan(kok: HTMLElement, b: Baglam) {
       }
     }, 'ana');
     const alan = (etiket: string, g: HTMLElement) => el('label', { class: 'yn-alan' }, el('span', {}, etiket), g);
+    const vitrin = el('div', { class: 'es-vitrin' });
+    const vitrinCiz = () => doldur(vitrin, vitrinOnizleme({
+      ...d, description: aciklama.value.trim(), workingHours: saatler.value.trim(), phone: tel.value.trim(), whatsapp: wa.value.trim(), logoBase64: logo,
+    }));
+    [aciklama, saatler, tel, wa].forEach((g) => g.addEventListener('input', vitrinCiz));
+    const eskiLogoCiz = logoCiz;
+    logoCizici = () => {
+      eskiLogoCiz();
+      vitrinCiz();
+    };
+    vitrinCiz();
     doldur(kok,
       el('header', { class: 'yn-bolum-bas' }, el('div', {}, el('h2', {}, 'Dükkan bilgilerim'))),
+      el('div', { class: 'es-dukkan-izgara' },
       el('section', { class: 'yn-kart' },
         el('div', { class: 'es-dukkan-ust' }, onizleme,
           el('div', { class: 'es-logo-dugmeler' }, dugme('Logo seç', () => dosya.click(), 'ikincil', 'dosya'), kaldir, dosya),
           el('h3', {}, d.name), indirimRozeti(d.discountPercent),
           el('p', { class: 'yn-ipucu' }, 'Dükkan adı ve indirim oranını yalnızca acenteniz değiştirebilir.')),
         el('div', { class: 'yn-form' }, alan('Açıklama', aciklama), alan('Çalışma saatleri', saatler), el('div', { class: 'yn-ikili' }, alan('Telefon', tel), alan('WhatsApp', wa))),
-        el('div', { class: 'yn-kart-alt' }, kaydet)));
+        el('div', { class: 'yn-kart-alt' }, kaydet)),
+      el('aside', { class: 'es-vitrin-kap', 'aria-label': 'Vitrin önizlemesi' },
+        el('h3', {}, 'Misafirler nasıl görüyor?'),
+        el('p', { class: 'yn-ipucu' }, 'Rıhven uygulamasındaki dükkan listesi ve dükkan sayfası. Yazdıkça güncellenir; kaydedince misafirlere yansır.'),
+        vitrin)));
   };
   const birak = b.depo.abone(ciz);
   ciz();
@@ -579,4 +596,49 @@ export function degerlendirmeler(kok: HTMLElement, b: Baglam) {
   const birak = b.depo.abone(ciz);
   ciz();
   return () => birak();
+}
+
+// ------------------------------------------------------------------ vitrin önizlemesi (shops: ShopCard + shop_detail_screen)
+const VITRIN_PALET = ['#235347', '#163832', '#0B2B26', '#2E7D5B', '#B7791F', '#5E7A6E']; // ShopLogo._palette
+/** ShopLogo: logo yoksa baş harfli renkli kare (renk ada göre; Dart hashCode web'de üretilemez, yaklaşık). */
+function vitrinLogo(d: Pick<Dukkan, 'logoBase64' | 'name'>, boyut: number) {
+  const src = logoAdresi(d.logoBase64);
+  const yaricap = `${boyut * 0.25}px`;
+  if (src) return el('span', { class: 'es-v-logo', style: { width: `${boyut}px`, height: `${boyut}px`, borderRadius: yaricap } }, el('img', { src, alt: '' }));
+  const ad = d.name.trim();
+  let h = 0;
+  for (const c of ad) h = (h * 31 + c.codePointAt(0)!) >>> 0;
+  return el('span', { class: 'es-v-logo es-v-harf', style: { width: `${boyut}px`, height: `${boyut}px`, borderRadius: yaricap, background: VITRIN_PALET[h % VITRIN_PALET.length], fontSize: `${boyut * 0.45}px` } },
+    ad ? [...ad][0].toLocaleUpperCase('tr-TR') : '?');
+}
+/** DiscountBadge */
+function vitrinRozet(yuzde: number, buyuk: boolean) {
+  if (yuzde <= 0) return el('span', { class: `es-v-rozet es-v-ozel${buyuk ? ' buyuk' : ''}` }, 'ÖZEL FİYAT');
+  return el('span', { class: `es-v-rozet${buyuk ? ' buyuk' : ''}` }, el('b', {}, `%${yuzde}`), el('small', {}, 'İNDİRİM'));
+}
+function vitrinOnizleme(d: Dukkan) {
+  const satir = (ik: string, etiket: string, deger: string, ltr = false) =>
+    el('div', { class: 'es-v-satir' }, ikon(ik, 18), el('div', {}, el('small', {}, etiket), el('span', ltr ? { dir: 'ltr' } : {}, deger)));
+  const eylem = (ik: string, metin: string) => el('span', { class: 'es-v-eylem' }, ikon(ik, 18), metin);
+  return el('div', { class: 'es-v' },
+    el('div', { class: 'es-v-etiket' }, 'Dükkan listesinde'),
+    el('div', { class: 'es-v-kart' }, vitrinLogo(d, 58),
+      el('div', { class: 'es-v-orta' }, el('b', {}, d.name), el('span', { class: 'es-v-kat' }, d.category), el('small', {}, d.city)),
+      vitrinRozet(d.discountPercent, false)),
+    el('div', { class: 'es-v-etiket' }, 'Dükkan sayfasında'),
+    el('div', { class: 'es-v-telefon' },
+      el('div', { class: 'es-v-ust' }, el('span', {}, d.name)),
+      el('div', { class: 'es-v-govde' },
+        el('div', { class: 'es-v-bolum es-v-bas' }, vitrinLogo(d, 64),
+          el('div', { class: 'es-v-orta' }, el('b', {}, d.name), el('span', { class: 'es-v-kat' }, `${d.category} · ${d.city}`)),
+          vitrinRozet(d.discountPercent, true)),
+        d.discountNote ? el('div', { class: 'es-v-not' }, ikon('etiket', 18), el('span', {}, d.discountNote)) : null,
+        d.description ? el('div', { class: 'es-v-bolum' }, el('div', { class: 'es-v-baslik' }, ikon('bilgi', 18), 'Hakkında'), el('p', {}, d.description)) : null,
+        d.address || d.workingHours || d.phone ? el('div', { class: 'es-v-bolum' }, el('div', { class: 'es-v-baslik' }, ikon('paket', 18), 'Bilgiler'),
+          d.address ? satir('konum', 'Adres', d.address) : null,
+          d.workingHours ? satir('saat', 'Çalışma saatleri', d.workingHours) : null,
+          d.phone ? satir('telefon', 'Telefon', d.phone, true) : null) : null,
+        d.phone || d.whatsapp || d.hasLocation ? el('div', { class: 'es-v-eylemler' },
+          d.phone ? eylem('telefon', 'Ara') : null, d.whatsapp ? eylem('mesaj', 'WhatsApp') : null, d.hasLocation ? eylem('konum', 'Yol Tarifi') : null) : null,
+        el('span', { class: 'es-v-kod' }, ikon('qr', 18), 'İndirim Kodumu Göster'))));
 }
