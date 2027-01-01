@@ -753,7 +753,8 @@ export function eposta(kok: HTMLElement, b: Baglam, git: Git) {
     if (dugmeMetni) dugmeMetni.disabled = true;
     try {
       const r = await b.veri.epostaYenidenGonder(idler, (i, n) => dugmeMetni && (dugmeMetni.textContent = `Gönderiliyor… ${i}/${n}`));
-      if (!r.hata && !r.ilkHata) bildir(`${r.gonderildi} e-posta gönderildi.`);
+      if (b.veri.sunucuPostasi) bildir(`${r.kuyrukta} e-posta yeniden kuyruğa alındı; sunucu birkaç dakika içinde gönderir.${r.hata ? ` ${r.hata} kayıt alınamadı: ${r.ilkHata}` : ''}`, r.hata ? 'hata' : 'bilgi');
+      else if (!r.hata && !r.ilkHata) bildir(`${r.gonderildi} e-posta gönderildi.`);
       else bildir(`${r.gonderildi} gönderildi${r.hata ? `, ${r.hata} gönderilemedi` : ''}${r.kuyrukta ? `, ${r.kuyrukta} kuyrukta kaldı` : ''}. ${r.ilkHata}`, 'hata');
     } finally {
       if (dugmeMetni) dugmeMetni.disabled = false;
@@ -809,7 +810,8 @@ export function eposta(kok: HTMLElement, b: Baglam, git: Git) {
     const dugmeler: Parameters<typeof pencere>[2] = [];
     if (e.lead_id) dugmeler.push({ metin: 'Başvuruya git', tik: () => git('basvurular', `kayit/${e.lead_id}`) });
     dugmeler.push({ metin: 'Bu kişiye yeni e-posta', tik: () => void setTimeout(() => epostaPenceresi(b, [b.leads.find((l) => l.id === e.lead_id) ?? kisiKaydi({ ad: e.kime_ad, eposta: e.kime })]), 0) });
-    if (yenidenGonderilir(e) && epostaServisiHazir(servis)) dugmeler.push({ metin: e.durum === 'bekliyor' ? 'Şimdi gönder' : 'Yeniden gönder', tur: 'ana', tik: () => yeniden([e.id]) });
+    if (b.veri.sunucuPostasi && (e.durum === 'hata' || yarimMi(e))) dugmeler.push({ metin: 'Yeniden kuyruğa al', tur: 'ana', tik: () => yeniden([e.id]) });
+    else if (yenidenGonderilir(e) && epostaServisiHazir(servis)) dugmeler.push({ metin: e.durum === 'bekliyor' ? 'Şimdi gönder' : 'Yeniden gönder', tur: 'ana', tik: () => yeniden([e.id]) });
     else dugmeler.push({ metin: 'Kapat', tur: 'ana' });
     const onceki = liste.filter((x) => x.kime.toLowerCase() === e.kime.toLowerCase() && x.id !== e.id).length;
     pencere(
@@ -840,7 +842,7 @@ export function eposta(kok: HTMLElement, b: Baglam, git: Git) {
     doldur(
       toplu,
       bagli && bekleyen.length ? dugme(`Kuyruktakileri gönder (${bekleyen.length})`, (d) => yeniden(bekleyen.map((e) => e.id), d), 'ana', 'posta') : null,
-      bagli && hatali.length ? dugme(`Gönderilemeyenleri yeniden dene (${hatali.length})`, (d) => yeniden(hatali.map((e) => e.id), d), 'sade', 'yenile') : null,
+      (bagli || b.veri.sunucuPostasi) && hatali.length ? dugme(`Gönderilemeyenleri yeniden dene (${hatali.length})`, (d) => yeniden(hatali.map((e) => e.id), d), 'sade', 'yenile') : null,
     );
     const l = suzulmus();
     doldur(

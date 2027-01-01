@@ -20,18 +20,18 @@ mobil listeler 60 sn. Sekme gizliyken beklenir. Her yazma işleminden sonra aç�
 | Başvuru olayları | `leads/{id}/olaylar` | `GET /v1/admin/leads/{id}` (`olaylar`) | hazır |
 | Başvuru sil | deleteDoc | `DELETE /v1/admin/leads/{id}` (süper admin) | hazır |
 | Başvuru belgesi | PHP | `GET /v1/admin/lead-file?id=` | hazır |
-| E-posta kuyruğu / geçmiş | `email_outbox` + EmailJS | `POST/GET /v1/admin/email-outbox` (sunucu SMTP ile gönderir) | kısmi: listede gövde yok (İ2) |
+| E-posta kuyruğu / geçmiş | `email_outbox` + EmailJS | `POST/GET /v1/admin/email-outbox` (sunucu SMTP ile gönderir) | hazır (gövde + `POST …/{id}/retry`) |
 | E-posta servisi (EmailJS) | `platform_settings/eposta` | kullanılmıyor (sunucu gönderir) | bilerek kaldırıldı |
 | Hesap silme talepleri | `deletion_requests` | `GET /v1/admin/deletion-requests` | hazır |
 | Paketler | `paketler` | `GET /v1/public/paketler`, `PUT /v1/admin/paketler/{id}` | hazır |
 | Site içeriği | `site_icerik/{sayfa}` | `GET /v1/public/site-icerik/{sayfa}`, `PUT /v1/admin/site-icerik/{sayfa}` | hazır |
 | Yayın durumu / iste | `site_icerik/_yayin` + PHP | `GET /v1/public/site-icerik`, `POST /v1/admin/site/publish`, `PUT …/site-icerik/_yayin {istendi}` | hazır |
 | Destek/bakım ayarları | `platform_settings/app` | `GET /v1/settings/app`, `PUT /v1/admin/settings/app {data, merge:true}` | hazır (yazma son 15 dk giriş ister) |
-| Satın almalar | `purchases` | yok | eksik (İ3): boş liste döner |
+| Satın almalar | `purchases` | `GET /v1/admin/purchases?from=&limit=2000` | hazır |
 | Paket hakları | `entitlements` | `GET /v1/admin/entitlements` | hazır |
 | Hak edişler | `settlements` | `GET /v1/settlements` | hazır |
 | Acenteler listesi | `agencies` onSnapshot | `GET /v1/agencies` | hazır |
-| Acente ekle/düzenle/durum/sil | `agencies`, `acente_girisleri` | `POST/PATCH/DELETE /v1/agencies[/{id}]`, `PUT/DELETE /v1/agencies/{id}/giris` | kısmi: logo (İ4) |
+| Acente ekle/düzenle/durum/sil | `agencies`, `acente_girisleri` | `POST/PATCH/DELETE /v1/agencies[/{id}]`, `PUT/DELETE /v1/agencies/{id}/giris` | hazır; logo: `POST /v1/files (agency_logo)` + `PATCH /v1/agencies/{id} {logo_file_id}` (süper admin) |
 | Kişiler | `users` onSnapshot | `GET /v1/users?agency_id=&limit=5000` | hazır |
 | Kişi ekle | ikincil Firebase app + `login_ids` + RTDB `roles` | `POST /v1/admin/accounts` | hazır |
 | Giriş bilgisi yenile | yeni hesap (Firebase) | `POST /v1/admin/reset-secret` (aynı ID, yeni şifre) | hazır |
@@ -44,7 +44,7 @@ mobil listeler 60 sn. Sekme gizliyken beklenir. Her yazma işleminden sonra aç�
 | SOS listesi / gördüm / çözüldü | `sos_alerts` | `GET /v1/sos?status=active`, `POST /v1/sos/{id}/ack`, `POST …/resolve` | hazır |
 | Saha konumları | RTDB `locations/{a}` | `GET /v1/locations?agency_id=` (acente başına) | hazır |
 | Acente/sefer duyurusu | `notifications` | `POST /v1/notifications`, `GET /v1/notifications`, `DELETE /v1/notifications/{id}` | hazır (gönderen adı listede yok) |
-| Genel bildirim (tüm uygulamalar) | `genel_bildirimler` | yok | eksik (İ5) |
+| Genel bildirim (tüm uygulamalar) | `genel_bildirimler` | `GET/POST/DELETE /v1/admin/genel-bildirimler` | hazır |
 | Seferler (duyuru hedefi) | `trips` | `GET /v1/trips?agency_id=` | hazır |
 | Gezilecek yerler | `rehber_mekanlar` | `GET /v1/public/rehber-mekanlar`, `PUT/DELETE /v1/admin/rehber-mekanlar/{id}` | hazır |
 | Rehber görseli | `rehber_gorseller` (base64) | `POST /v1/files (kind=rehber_gorsel)`, `POST/DELETE /v1/admin/rehber-gorseller`, `GET /v1/files/{id}` | hazır |
@@ -56,9 +56,8 @@ mobil listeler 60 sn. Sekme gizliyken beklenir. Her yazma işleminden sonra aç�
 | Gelen kutusu | API | `/v1/admin/posta/*` (aynı, `apiJetonu()` artık kendi JWT) | hazır |
 
 ## Kesme öncesi gerekenler
-1. **Sunucu: CORS (İ1).** Canlı API şu an tarayıcı isteklerini (Posta modülü hariç) `403 forbidden_origin` ile reddediyor.
-   Bu düzelmeden API modunda giriş bile yapılamaz (yerelden denendi).
-2. İ2–İ5 sunucu uçları (uygulama deposu `docs/gecis/ISTEKLER.md`).
+1. Sunucu uçları İ1–İ5 canlıda (91b875a). Girişli bölümler personel hesabıyla henüz denenmedi.
+2. Rehber görselleri taşımada aktarılmamış (`rehber_gorseller` boş; sunucu ajanına bildirildi).
 3. Site derlemesi (`tool/firestore_aktar.mjs` vb.) içerik, paket ve rehber verisini hâlâ Firestore'dan okuyor; panel API'ye
    yazınca site derlemesinin de API'den okuması gerekir (web genel: webdiger ajanı).
 4. CSP: `connect-src` `https://api.ALAN` içeriyor (yeterli). Rehber görseli data: URL'ye çevrilerek gösterilir.

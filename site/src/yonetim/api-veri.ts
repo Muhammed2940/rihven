@@ -223,8 +223,7 @@ export class ApiVeri implements Veri {
             kime: str(x.kime),
             kime_ad: str(x.kime_ad),
             konu: str(x.konu),
-            // Liste ucu gövdeyi döndürmüyor (istek: docs/gecis/ISTEKLER.md).
-            govde: str(x.govde) || '(İleti metni sunucudaki listede gösterilmiyor.)',
+            govde: str(x.govde),
             lead_id: str(x.lead_id),
             durum: x.durum as Eposta['durum'],
             hata: str(x.hata),
@@ -244,8 +243,21 @@ export class ApiVeri implements Veri {
     const n = await this.kuyrugaYaz(liste);
     return { gonderildi: 0, hata: 0, kuyrukta: n, ilkHata: '' };
   }
-  async epostaYenidenGonder(): Promise<GonderimSonucu> {
-    throw new Error('E-postaları sunucu gönderir; hatalı kayıtları sunucu kuyruğu yeniden dener.');
+  /** Hatalı kayıtları yeniden kuyruğa alır (POST …/retry: hata → bekliyor); gönderimi sunucu yapar. */
+  async epostaYenidenGonder(idler: string[], ilerleme?: (yapilan: number, toplam: number) => void): Promise<GonderimSonucu> {
+    const sonuc: GonderimSonucu = { gonderildi: 0, hata: 0, kuyrukta: 0, ilkHata: '' };
+    for (let i = 0; i < idler.length; i++) {
+      try {
+        await this.istek(`/v1/admin/email-outbox/${yol(idler[i])}/retry`, { yontem: 'POST' });
+        sonuc.kuyrukta++;
+      } catch (e) {
+        sonuc.hata++;
+        sonuc.ilkHata ||= e instanceof Error ? e.message : String(e);
+      }
+      ilerleme?.(i + 1, idler.length);
+    }
+    this.tazele();
+    return sonuc;
   }
   async epostaServisi(): Promise<EpostaServisi | null> {
     return null; // EmailJS bağlantısı API modunda kullanılmaz (sunucu SMTP).
@@ -381,14 +393,14 @@ export class ApiVeri implements Veri {
   }
 
   // ---------- gelir ----------
-  private satisUyarisi = false;
-  async satinAlmalar(_baslangic?: Date): Promise<SatinAlma[]> {
-    // Sunucuda yönetim için satın alma listesi ucu yok (istek: GET /v1/admin/purchases, docs/gecis/ISTEKLER.md).
-    if (!this.satisUyarisi) {
-      this.satisUyarisi = true;
-      console.warn('API modu: satın alma listesi ucu sunucuda yok; satışlar boş gösteriliyor.');
-    }
-    return [];
+  /** baslangic: yalnız bu tarihten sonraki satışlar. */
+  async satinAlmalar(baslangic?: Date): Promise<SatinAlma[]> {
+    const q = `?limit=2000${baslangic ? `&from=${encodeURIComponent(baslangic.toISOString())}` : ''}`;
+    const r = await this.istek<{ items: J[] }>(`/v1/admin/purchases${q}`);
+    return (r.items ?? []).map((x) => ({
+      id: str(x.id), uid: str(x.uid), platform: str(x.platform), product: str(x.product), paket: str(x.paket),
+      paid_until: isoTarih(x.paid_until), created_at: isoTarih(x.created_at),
+    }));
   }
   async haklar(yalnizFullBekleyen = false): Promise<Hak[]> {
     const r = await this.istek<{ items: J[] }>('/v1/admin/entitlements');

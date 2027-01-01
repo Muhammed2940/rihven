@@ -22,6 +22,17 @@ export type ApiBaglami = { api: ApiOturum; ben: () => Kullanici; tetik: Set<() =
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 const nesne = (v: unknown): J => (v && typeof v === 'object' && !Array.isArray(v) ? (v as J) : {});
 const yol = (v: string) => encodeURIComponent(v);
+/** Blob → öneksiz base64. */
+async function blobB64(b: Blob): Promise<string> {
+  const u = await new Promise<string>((coz, red) => {
+    const o = new FileReader();
+    o.onload = () => coz(String(o.result));
+    o.onerror = () => red(o.error);
+    o.readAsDataURL(b);
+  });
+  return u.slice(u.indexOf(',') + 1);
+}
+const b64Blob = (b64: string, tur: string) => new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: tur });
 const adSirasi = new Intl.Collator('tr', { numeric: true, sensitivity: 'base' });
 const acenteRolleri = ['misafir', 'acente_admin'];
 /** Yenileme aralıkları (ms). */
@@ -80,12 +91,12 @@ function vakitYolu(sehir: string) {
   return `/v1/public/prayer-times?city=${sehir}&from=${gunYaz(new Date(bugun - 30 * 86400000))}&to=${gunYaz(new Date(bugun + 360 * 86400000))}`;
 }
 
-function acenteCoz(x: J): Acente {
+function acenteCoz(x: J, logo = ''): Acente {
   return {
     id: str(x.id), demo: false, name: str(x.name), description: str(x.description), address: str(x.address),
     phone: str(x.phone), email: str(x.email), is_active: x.is_active === true,
-    // Sunucuda logo acente_girisleri.logo_file_id'de; panelde gösterme/değiştirme ucu bekleniyor (ISTEKLER.md).
-    logo_base64: '', giris_slug: str(x.giris_slug),
+    // Sunucuda logo dosya olarak (logo_file_id); panel öneksiz base64 bekler, ApiUygulama.logolar çevirir.
+    logo_base64: logo, giris_slug: str(x.giris_slug),
   };
 }
 
@@ -100,6 +111,26 @@ function kisiCoz(x: J): Kisi {
 }
 
 export class ApiUygulama extends Alt implements Acik<UygulamaVerisi> {
+  /** logo_file_id → öneksiz base64 (her yenilemede yeniden indirilmesin). */
+  private logoOnbellek = new Map<string, Promise<string>>();
+  /** acente id → son okunan logo (base64), kayıtta değişti mi diye. */
+  private acenteLogosu = new Map<string, string>();
+
+  private logoOku(fileId: string) {
+    let p = this.logoOnbellek.get(fileId);
+    if (!p) {
+      p = this.istek<Response>(`/v1/files/${yol(fileId)}`, { ham: true, oturumsuz: true })
+        .then((r) => r.blob())
+        .then(blobB64)
+        .catch(() => {
+          this.logoOnbellek.delete(fileId);
+          return '';
+        });
+      this.logoOnbellek.set(fileId, p);
+    }
+    return p;
+  }
+
   mobilListeyiDinle(liste: MobilListe, cb: (satirlar: string[][], onbellekten: boolean) => void, hata: (e: Error & { code?: string }) => void) {
     const { alanlar } = MOBIL_LISTELER[liste];
     const t = MOBIL_API[liste];
@@ -119,7 +150,16 @@ export class ApiUygulama extends Alt implements Acik<UygulamaVerisi> {
   }
 
   acenteleriDinle(cb: (a: Acente[]) => void, hata: (e: Error) => void) {
-    return this.izle(async () => (await this.liste('/v1/agencies')).map(acenteCoz).sort((a, b) => a.name.localeCompare(b.name, 'tr')), cb, hata);
+    return this.izle(
+      async () => {
+        const l = await this.liste('/v1/agencies');
+        const out = await Promise.all(l.map(async (x) => acenteCoz(x, str(x.logo_file_id) ? await this.logoOku(str(x.logo_file_id)) : '')));
+        for (const a of out) this.acenteLogosu.set(a.id, a.logo_base64);
+        return out.sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+      },
+      cb,
+      hata,
+    );
   }
 
   kisileriDinle(cb: (k: Kisi[]) => void, hata: (e: Error) => void, acenteId?: string) {
@@ -151,8 +191,21 @@ export class ApiUygulama extends Alt implements Acik<UygulamaVerisi> {
         throw e;
       }
     } else if (eski && str(eski.giris_slug)) await this.istek(`/v1/agencies/${yol(acenteId)}/giris`, { yontem: 'DELETE' }).catch(() => {});
+    // Logo değiştiyse: PNG dosyası yüklenir (kind=agency_logo), acenteye bağlanır; silindiyse bağ kaldırılır.
+    const onceki = id ? (this.acenteLogosu.get(id) ?? '') : '';
+    if (alanlar.logo_base64 !== onceki) {
+      let fileId: string | null = null;
+      if (alanlar.logo_base64) {
+        const form = new FormData();
+        form.append('kind', 'agency_logo');
+        form.append('file', b64Blob(alanlar.logo_base64, 'image/png'), 'logo.png');
+        fileId = str((await this.istek<{ file: J }>('/v1/files', { form })).file.id);
+        this.logoOnbellek.set(fileId, Promise.resolve(alanlar.logo_base64));
+      }
+      await this.istek(`/v1/agencies/${yol(acenteId)}`, { yontem: 'PATCH', govde: { logo_file_id: fileId } });
+      this.acenteLogosu.set(acenteId, alanlar.logo_base64);
+    }
     this.b.tazele();
-    if (alanlar.logo_base64) throw new Error('Acente kaydedildi, ancak logo henüz sunucuya kaydedilemiyor (sunucu ucu bekleniyor).');
   }
 
   async acenteDurumuDegistir(id: string, aktif: boolean) {
@@ -356,11 +409,13 @@ export class ApiSaha extends Alt implements Acik<SahaVerisi> {
 
 // ====================================================================== bildirimler
 
-const GENEL_YOK = 'Genel bildirim (tüm uygulamalara) için sunucu ucu henüz yok; acente/sefer duyurusu gönderilebilir.';
-
 export class ApiBildirim extends Alt implements Acik<BildirimVerisi> {
-  async genelGonder(_baslik: string, _mesaj: string, _tur: GenelTur): Promise<string> {
-    throw new Error(GENEL_YOK);
+  /** Tüm uygulamalara genel bildirim (yalnız süper admin; sunucu herkese açık konuya push da gönderir). */
+  async genelGonder(baslik: string, mesaj: string, tur: GenelTur): Promise<string> {
+    const { b, m } = denetle(baslik, mesaj);
+    const r = await this.istek<{ id?: string }>('/v1/admin/genel-bildirimler', { govde: { title: b, message: m, tur } });
+    this.b.tazele();
+    return str(r.id);
   }
 
   /** Acente ya da sefer duyurusu: hedef başına POST /v1/notifications (sunucu push'u da gönderir). */
@@ -378,24 +433,55 @@ export class ApiBildirim extends Alt implements Acik<BildirimVerisi> {
       .sort((a, b) => (b.baslangic?.getTime() ?? 0) - (a.baslangic?.getTime() ?? 0) || a.ad.localeCompare(b.ad, 'tr'));
   }
 
+  /** Genel bildirimler ve tüm acentelerin duyuruları; biri okunamazsa diğeri sürer, hata ayrıca bildirilir. */
   gecmisDinle(cb: (l: GecmisKaydi[]) => void, hata: (kaynak: 'genel' | 'duyuru', e: Error) => void) {
-    queueMicrotask(() => hata('genel', new Error(GENEL_YOK)));
-    return this.izle(
+    let genel: GecmisKaydi[] = [];
+    let duyuru: GecmisKaydi[] = [];
+    const yay = () => cb([...genel, ...duyuru].sort((a, b) => (b.zaman?.getTime() ?? Infinity) - (a.zaman?.getTime() ?? Infinity)));
+    const k1 = this.izle(
+      async () =>
+        (await this.liste('/v1/admin/genel-bildirimler?limit=50')).map(
+          (x): GecmisKaydi => ({
+            id: str(x.id), tur: 'genel', baslik: str(x.title), mesaj: str(x.message), zaman: isoTarih(x.created_at), genelTur: str(x.tur),
+            acenteId: '', seferId: '', kisiye: false, gonderenAd: str(x.created_by_ad), kaynak: '',
+          }),
+        ),
+      (l) => {
+        genel = l;
+        yay();
+      },
+      (e) => {
+        genel = [];
+        yay();
+        hata('genel', e);
+      },
+    );
+    const k2 = this.izle(
       async () =>
         (await this.liste('/v1/notifications?limit=100')).map(
           (x): GecmisKaydi => ({
             id: str(x.id), tur: 'duyuru', baslik: str(x.title), mesaj: str(x.message), zaman: isoTarih(x.created_at), genelTur: '',
-            acenteId: str(x.agency_id), seferId: str(x.trip_id), kisiye: str(x.target_user_id) !== '', gonderenAd: '', kaynak: '',
+            acenteId: str(x.agency_id), seferId: str(x.trip_id), kisiye: str(x.target_user_id) !== '', gonderenAd: str(x.created_by_ad), kaynak: '',
           }),
         ),
-      cb,
-      (e) => hata('duyuru', e),
+      (l) => {
+        duyuru = l;
+        yay();
+      },
+      (e) => {
+        duyuru = [];
+        yay();
+        hata('duyuru', e);
+      },
     );
+    return () => {
+      k1();
+      k2();
+    };
   }
 
   async sil(k: Pick<GecmisKaydi, 'id' | 'tur'>) {
-    if (k.tur === 'genel') throw new Error(GENEL_YOK);
-    await this.istek(`/v1/notifications/${yol(k.id)}`, { yontem: 'DELETE' });
+    await this.istek(k.tur === 'genel' ? `/v1/admin/genel-bildirimler/${yol(k.id)}` : `/v1/notifications/${yol(k.id)}`, { yontem: 'DELETE' });
     this.b.tazele();
   }
 }
