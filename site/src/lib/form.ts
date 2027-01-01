@@ -2,13 +2,14 @@
 // Her form api.ALAN/v1/web/... uç noktasına gider (MIMARI.md §6). İstisna (sahip kararı 2026-12-14): PHP servisi
 // kurulana dek (API_HAZIR false) destek formu talebi Firestore REST ile doğrudan leads'e yazar; belge PHP
 // LeadService'in yazdığıyla aynı biçimde, kurallar alanları ve hızı sınırlar (firestore.rules destekTalebi).
+// ARKA_UC 'api' olunca istisna kalkar: destek dahil her form API'ye gider (Firestore'a hiç yazılmaz).
 // Kişisel veri yalnız POST gövdesinde gider, URL'ye konmaz.
 //
 // İşaretleme (Form.astro üretir):
 //   <form data-form data-uc="/v1/web/lead" data-tur="acente"> ... </form>
 //   alanlar: required / type=email / type=tel; hata kutusu: <p data-hata-icin="alanAdi">
 //   durum kutuları: [data-durum="basari"|"hata"], gönder düğmesi: [data-gonder]
-import { API_HAZIR, API_URL, FIREBASE_PROJE } from '../config';
+import { API_HAZIR, API_MODU, API_URL, FIREBASE_PROJE } from '../config';
 
 const FS = `projects/${FIREBASE_PROJE}/databases/(default)/documents`;
 const kimlikUret = () => Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'[b % 62]).join('');
@@ -125,7 +126,7 @@ export function formlariBaslat() {
         gonder.textContent = form.dataset.gonderiliyor || '…';
       }
       try {
-        const yanit = !API_HAZIR && form.dataset.tur === 'destek'
+        const yanit = !API_MODU && !API_HAZIR && form.dataset.tur === 'destek'
           ? await destekFirestore(veri)
           : await fetch(API_URL + (form.dataset.uc || '/v1/web/lead'), {
             method: 'POST',

@@ -1,14 +1,14 @@
 ---
 // Web bakım modu (yönetim paneli > Destek ve bakım). Sahip kararları: bakım ANINDA geçerli olsun (2026-12-12);
 // tüm site ya da yalnız seçilen sayfalar, başlık/metin panelden yazılır (2026-12-13). Sayfa listesi: lib/bakim.ts.
-// Sayfa bayrağı doğrudan Firestore'dan okur (platform_settings/app, herkese açık belge, yalnız web_bakim* alanları;
+// Sayfa bayrağı canlı okunur (platform_settings/app, herkese açık belge, yalnız web_bakim* alanları; kaynak ARKA_UC:
+// Firestore REST ya da API /v1/public/settings/app, lib/app-ayar.ts;
 // çerez/kimlik yok). Sonuç oturumda 2 dakika saklanır: ziyaretçi başına en çok 2 dakikada bir okuma (Spark kotası
 // uygulamayla ortak). Firestore okunamazsa derlemede yazılan bakim.json (tool/firestore_aktar.mjs) kullanılır.
 // Panelde oturum açmış personel (localStorage 'yn-bakim-gec') siteyi bakımda da görür.
 // Not: statik sitede bu yumuşak bir kilittir (içerik HTML'de durur); asıl amaç ziyaretçiyi bilgilendirmek.
 import { yol, type Dil } from '../i18n';
 import { BAKIM_VARSAYILAN, bakimAnahtari } from '../lib/bakim';
-import { FIREBASE_PROJE } from '../config';
 interface Props {
   dil: Dil;
   /** Dil öneki olmayan yol (Base.astro); sayfa bazlı bakımın anahtarı buradan çıkar. */
@@ -22,8 +22,6 @@ const varsayilan = {
 };
 const anaYazi = { tr: 'Ana sayfaya dön', en: 'Back to home page', ar: 'العودة إلى الصفحة الرئيسية' }[dil];
 const url = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}bakim.json`;
-const ALANLAR = ['web_bakim', 'web_bakim_mesaj', 'web_bakim_baslik', 'web_bakim_sayfalar'];
-const canli = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJE}/databases/(default)/documents/platform_settings/app?${ALANLAR.map((a) => `mask.fieldPaths=${a}`).join('&')}`;
 ---
 
 <div
@@ -34,7 +32,6 @@ const canli = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJE}/da
   aria-labelledby="bakim-baslik"
   hidden
   data-url={url}
-  data-canli={canli}
   data-dil={dil}
   data-anahtar={anahtar}
   data-varsayilan={JSON.stringify(varsayilan)}
@@ -47,6 +44,8 @@ const canli = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJE}/da
 </div>
 
 <script>
+  import { appAyarOku } from '../lib/app-ayar';
+
   const kutu = document.getElementById('bakim-ekrani') as HTMLElement | null;
   const ANAHTAR = 'bakim-durum';
   const SURE = 2 * 60 * 1000;
@@ -54,18 +53,16 @@ const canli = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJE}/da
   type Ham = { acik?: boolean; sayfalar?: string[]; baslik?: UcDil; mesaj?: UcDil };
   type Kayit = Ham & { s: 2; zaman: number };
 
-  const ucDil = (v: any): UcDil => {
-    const m = v?.mapValue?.fields ?? {};
-    return { tr: m.tr?.stringValue ?? '', en: m.en?.stringValue ?? '', ar: m.ar?.stringValue ?? '' };
+  const ucDil = (v: unknown): UcDil => {
+    const m = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+    const yaz = (k: string) => (typeof m[k] === 'string' ? (m[k] as string) : '');
+    return { tr: yaz('tr'), en: yaz('en'), ar: yaz('ar') };
   };
-  async function canliOku(u: string): Promise<Ham> {
-    const r = await fetch(u, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(5000) });
-    if (r.status === 404) return { acik: false }; // belge yok: bakım kapalı
-    if (!r.ok) throw new Error(String(r.status));
-    const f = ((await r.json()) as { fields?: Record<string, any> }).fields ?? {};
+  async function canliOku(): Promise<Ham> {
+    const f = await appAyarOku(['web_bakim', 'web_bakim_mesaj', 'web_bakim_baslik', 'web_bakim_sayfalar'], { zamanAsimi: 5000, onbellek: 'no-store' });
     return {
-      acik: f.web_bakim?.booleanValue === true,
-      sayfalar: ((f.web_bakim_sayfalar?.arrayValue?.values ?? []) as any[]).map((x) => x?.stringValue).filter((x): x is string => typeof x === 'string'),
+      acik: f.web_bakim === true,
+      sayfalar: (Array.isArray(f.web_bakim_sayfalar) ? f.web_bakim_sayfalar : []).filter((x): x is string => typeof x === 'string'),
       baslik: ucDil(f.web_bakim_baslik),
       mesaj: ucDil(f.web_bakim_mesaj),
     };
@@ -76,12 +73,12 @@ const canli = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJE}/da
     return (await r.json()) as Ham;
   }
 
-  async function durum(canli: string, url: string): Promise<Ham> {
+  async function durum(url: string): Promise<Ham> {
     try {
       const o = JSON.parse(sessionStorage.getItem(ANAHTAR) || 'null') as Kayit | null;
       if (o && o.s === 2 && Date.now() - o.zaman < SURE) return o;
     } catch {}
-    const j = await canliOku(canli).catch(() => dosyaOku(url));
+    const j = await canliOku().catch(() => dosyaOku(url));
     const k: Kayit = { s: 2, zaman: Date.now(), acik: j.acik === true, sayfalar: Array.isArray(j.sayfalar) ? j.sayfalar : [], baslik: j.baslik ?? {}, mesaj: j.mesaj ?? {} };
     sessionStorage.setItem(ANAHTAR, JSON.stringify(k));
     return k;
@@ -91,7 +88,7 @@ const canli = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJE}/da
   // Giriş sayfası (/giris/) bakımda da açık: personel panele buradan ulaşır.
   if (kutu && kutu.dataset.anahtar !== 'giris') {
     const { dil, anahtar } = kutu.dataset as { dil: string; anahtar: string };
-    durum(kutu.dataset.canli!, kutu.dataset.url!)
+    durum(kutu.dataset.url!)
       .then((d) => {
         const tumSite = d.acik === true;
         if (!tumSite && !(d.sayfalar ?? []).includes(anahtar)) return;

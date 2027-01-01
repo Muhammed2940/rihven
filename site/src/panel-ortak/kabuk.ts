@@ -1,6 +1,6 @@
 // Panellerin ortak kabuğu: giriş ekranı, yan menü, üst çubuk, #/<bölüm>[/<ek>] yönlendirmesi, kısayollar,
 // hareketsizlikte çıkış. Yönetim ve acente paneli bunu kendi bölüm listesi ve veri katmanıyla kullanır.
-import { FIREBASE_PROJE } from '../config';
+import { appAyarOku, ayarMetni } from '../lib/app-ayar';
 import type { GirisHatasi } from './oturum';
 import { doldur, el, hataGoster, hataKutu, ikon, kapatHepsi, kaydedilmemisVar, logoSrc, onayla } from './ui';
 
@@ -99,16 +99,13 @@ function markaAlani(ortak?: OrtakMarka | null) {
   );
 }
 
-/** Destek iletişimi: platform_settings/app herkese açık okunur (uygulamadaki destek bilgileri; kişisel veri değil). */
+/** Destek iletişimi: platform_settings/app herkese açık okunur (uygulamadaki destek bilgileri; kişisel veri değil). Kaynak ARKA_UC: lib/app-ayar.ts. */
 type Destek = { tel: string; whatsapp: string; eposta: string };
 let destekOnbellek: Promise<Destek | null> | null = null;
 function destekBilgisi(): Promise<Destek | null> {
   destekOnbellek ??= (async () => {
-    const u = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJE}/databases/(default)/documents/platform_settings/app?mask.fieldPaths=support_phone_1&mask.fieldPaths=support_whatsapp&mask.fieldPaths=support_email_1`;
-    const r = await fetch(u, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(6000) });
-    if (!r.ok) return null;
-    const f = ((await r.json()) as { fields?: Record<string, { stringValue?: string }> }).fields ?? {};
-    const d = { tel: f.support_phone_1?.stringValue?.trim() ?? '', whatsapp: f.support_whatsapp?.stringValue?.trim() ?? '', eposta: f.support_email_1?.stringValue?.trim() ?? '' };
+    const f = await appAyarOku(['support_phone_1', 'support_whatsapp', 'support_email_1']);
+    const d = { tel: ayarMetni(f, 'support_phone_1') ?? '', whatsapp: ayarMetni(f, 'support_whatsapp') ?? '', eposta: ayarMetni(f, 'support_email_1') ?? '' };
     return d.tel || d.whatsapp || d.eposta ? d : null;
   })().catch(() => null);
   return destekOnbellek;

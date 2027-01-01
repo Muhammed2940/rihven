@@ -28,12 +28,15 @@ jobs:
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      # API modu (site/src/config.ts ARKA_UC = 'api'): yönetici rolünde hizmet hesabı (Firebase hesabı gerekmez).
+      RIHVEN_API_ID: ${{ secrets.RIHVEN_API_ID }}
+      RIHVEN_API_SIFRE: ${{ secrets.RIHVEN_API_SIFRE }}
     steps:
       - name: Anahtarlar var mı
         id: anahtar
         run: |
-          if [ -z "$ANTHROPIC_API_KEY" ] || [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
-            echo "ANTHROPIC_API_KEY ya da FIREBASE_SERVICE_ACCOUNT tanımlı değil; atlandı."
+          if [ -z "$ANTHROPIC_API_KEY" ] || { [ -z "$FIREBASE_SERVICE_ACCOUNT" ] && [ -z "$RIHVEN_API_SIFRE" ]; }; then
+            echo "ANTHROPIC_API_KEY ya da FIREBASE_SERVICE_ACCOUNT / RIHVEN_API_SIFRE tanımlı değil; atlandı."
             echo "yok=1" >> "$GITHUB_OUTPUT"
           fi
 
@@ -43,6 +46,9 @@ jobs:
           ref: web
           sparse-checkout: |
             tool/rehber_ai
+            tool/arka_uc.mjs
+            site/src/config.ts
+            site/src/data/ayarlar.json
             site/src/data/rehber.json
           sparse-checkout-cone-mode: false
 

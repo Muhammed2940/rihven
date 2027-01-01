@@ -1,7 +1,8 @@
-// Destek bilgileri derleme anında Firestore `platform_settings/app` belgesinden (herkese açık okuma)
-// REST ile çekilir. Kimlik bilgisi gerekmez; çekilemezse config.ts'teki yedek kullanılır.
-// Canlıda değişirse siteyi yeniden derleyin.
-import { DESTEK_YEDEK, FIREBASE_PROJE } from '../config';
+// Destek bilgileri derleme anında `platform_settings/app` belgesinden (herkese açık okuma) çekilir:
+// ARKA_UC 'firebase' → Firestore REST, 'api' → GET /v1/public/settings/app (lib/app-ayar.ts).
+// Kimlik bilgisi gerekmez; çekilemezse config.ts'teki yedek kullanılır. Canlıda değişirse siteyi yeniden derleyin.
+import { DESTEK_YEDEK } from '../config';
+import { appAyarOku, ayarMetni } from './app-ayar';
 
 export type Destek = typeof DESTEK_YEDEK;
 
@@ -13,15 +14,11 @@ export function destekBilgisi(): Promise<Destek> {
 
 async function cek(): Promise<Destek> {
   if (process.env.DESTEK_CEKME === '0') return DESTEK_YEDEK;
-  const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJE}/databases/(default)/documents/platform_settings/app`;
   try {
-    const yanit = await fetch(url, { signal: AbortSignal.timeout(8000) });
-    if (!yanit.ok) throw new Error(`HTTP ${yanit.status}`);
-    const belge = (await yanit.json()) as { fields?: Record<string, { stringValue?: string }> };
-    const f = belge.fields ?? {};
+    const f = await appAyarOku(['support_phone_1', 'support_phone_2', 'support_whatsapp', 'support_email_1', 'support_email_2'], { zamanAsimi: 8000 });
     // Alan belgede varsa (boş olsa bile) o geçerli: panelden silinen kanal sitede de kaybolur.
     // Yedek yalnız alan hiç yoksa kullanılır.
-    const al = (k: string, yedek: string) => (f[k] && 'stringValue' in f[k] ? f[k].stringValue!.trim() : yedek);
+    const al = (k: string, yedek: string) => ayarMetni(f, k) ?? yedek;
     const sonuc: Destek = {
       telefon1: al('support_phone_1', DESTEK_YEDEK.telefon1),
       telefon2: al('support_phone_2', DESTEK_YEDEK.telefon2),

@@ -5,11 +5,17 @@
 // Sözleşme: docs/YONETIM_SOZLESME.md (rehber_ai_istekleri).
 //
 // Gizli bilgiler yalnız ortam değişkeninden (GitHub Secrets): ANTHROPIC_API_KEY, FIREBASE_SERVICE_ACCOUNT (JSON).
+// Arka uç: site/src/config.ts ARKA_UC (tool/arka_uc.mjs). 'api' ise Firestore yerine umre-api kullanılır:
+//   giriş RIHVEN_API_ID + RIHVEN_API_SIFRE (yönetici rolünde ayrı bir hizmet hesabı; GitHub Secrets),
+//   kuyruk /v1/admin/rehber-ai-istekleri (+ /{id}/al ve PATCH /{id}: sunucu isteği docs/gecis/ISTEKLER.md),
+//   görsel POST /v1/files (rehber_gorsel) + /v1/admin/rehber-gorseller, mekân /v1/admin/rehber-mekanlar/{id},
+//   not /v1/admin/rehber-notlari/{id}.
 // Yerelde deneme (Firestore'a dokunmaz, sonucu ekrana yazar):  node isle.mjs --dene "Cebel-i Nur"
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
+import { API_MODU, API_URL } from '../arka_uc.mjs';
 
 const MODEL = 'claude-opus-5-5';
 const EN_COK_ISTEK = 3; // bir çalıştırmada
@@ -307,6 +313,106 @@ async function isle() {
   }
 }
 
+// ---------------------------------------------------------------- 5b) API akışı (ARKA_UC = 'api')
+async function apiIstemci() {
+  const kimlik = process.env.RIHVEN_API_ID;
+  const sifre = process.env.RIHVEN_API_SIFRE;
+  if (!kimlik || !sifre) throw new Error('RIHVEN_API_ID / RIHVEN_API_SIFRE tanımlı değil (GitHub Secrets).');
+  const g = await fetch(`${API_URL}/v1/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ login_id: kimlik, secret: sifre, device: { id: 'rehber-ai', platform: 'diger' } }),
+    signal: AbortSignal.timeout(20000),
+  });
+  // Yanıt gövdesi jeton içerir: hata dışında hiçbir yere yazılmaz.
+  if (!g.ok) throw new Error(`API girişi başarısız (HTTP ${g.status}).`);
+  const { access_token: jeton, refresh_token: yenile } = await g.json();
+  const istek = async (yol, { yontem = 'GET', govde, form } = {}) => {
+    const r = await fetch(API_URL + yol, {
+      method: yontem,
+      headers: { authorization: `Bearer ${jeton}`, ...(govde !== undefined ? { 'content-type': 'application/json' } : {}) },
+      body: form ?? (govde !== undefined ? JSON.stringify(govde) : undefined),
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!r.ok) {
+      const h = await r.json().catch(() => ({}));
+      throw Object.assign(new Error(`${yontem} ${yol}: ${h.message || `HTTP ${r.status}`}`), { durum: r.status, kod: h.error });
+    }
+    return r.status === 204 ? {} : r.json();
+  };
+  const cikis = () => fetch(`${API_URL}/v1/auth/logout`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ refresh_token: yenile }) }).catch(() => {});
+  return { istek, cikis };
+}
+
+async function isleApi() {
+  const { istek, cikis } = await apiIstemci();
+  try {
+    const { items = [] } = await istek('/v1/admin/rehber-ai-istekleri');
+    const esik = Date.now() - TAKILMA_DK * 60_000;
+    for (const d of items.filter((x) => x.durum === 'isleniyor' && Date.parse(x.guncellendi || x.created_at || 0) < esik)) {
+      await istek(`/v1/admin/rehber-ai-istekleri/${encodeURIComponent(d.id)}`, { yontem: 'PATCH', govde: { durum: 'hata', hata: 'İşlem yarıda kaldı; yeniden deneyin.' } }).catch(() => {});
+    }
+    const bekleyen = items.filter((x) => x.durum === 'bekliyor').sort((a, b) => Date.parse(a.created_at || 0) - Date.parse(b.created_at || 0)).slice(0, EN_COK_ISTEK);
+    if (!bekleyen.length) return console.log('Bekleyen istek yok.');
+    if (!process.env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY tanımlı değil (GitHub Secrets).');
+    for (const d of bekleyen) {
+      // Sahiplen (sunucuda bekliyor → isleniyor tek işlem; başkası aldıysa 409).
+      try {
+        await istek(`/v1/admin/rehber-ai-istekleri/${encodeURIComponent(d.id)}/al`, { yontem: 'POST', govde: {} });
+      } catch (e) {
+        if (e.durum === 409) continue;
+        throw e;
+      }
+      const ad = kirp(d.ad, 120);
+      const ipucu = kirp(d.ipucu, 500);
+      console.log(`İşleniyor: ${d.id} · ${ad}`);
+      try {
+        const panelIdler = ((await istek('/v1/public/rehber-mekanlar')).items ?? []).map((x) => x.id);
+        const dolu = new Set([...temelIdler(), ...panelIdler]);
+        const { metin, adresler } = await arastir(ad, ipucu);
+        const s = await bicimle(ad, metin, adresler, [...dolu]);
+        if (!s.uygun) throw new Error(s.red_nedeni || 'Yer bulunamadı ya da sitede zaten var.');
+        const veri = mekanVerisi(s);
+        const id = kimlikSec(s.id, s.ad.tr || ad, dolu);
+        let gorsel = null;
+        try {
+          gorsel = await commonsGorsel(s.commons_dosyalari, s.ad.en || s.ad.tr || ad);
+        } catch (e) {
+          console.warn(`Görsel alınamadı: ${e.message}`);
+        }
+        let gid = '';
+        if (gorsel) {
+          const form = new FormData();
+          form.set('kind', 'rehber_gorsel');
+          form.set('file', new Blob([Buffer.from(gorsel.b64, 'base64')], { type: 'image/webp' }), `${id}.webp`);
+          const { file } = await istek('/v1/files', { yontem: 'POST', form });
+          gid = `${id.slice(0, 40)}-${Date.now().toString(36)}`;
+          await istek('/v1/admin/rehber-gorseller', { yontem: 'POST', govde: { id: gid, mekan_id: id, file_id: file.id, en: gorsel.en, boy: gorsel.boy } });
+        }
+        await istek(`/v1/admin/rehber-mekanlar/${encodeURIComponent(id)}`, {
+          yontem: 'PUT',
+          govde: { veri, durum: 'gizli', yeni: true, sira: null, gorsel_id: gid || null, gorsel_kaldir: false, gorsel_yazar: gorsel?.yazar ?? '' },
+        });
+        const not = [
+          `Yapay zekâ taslağı (${new Date().toISOString().slice(0, 10)}), isteyen: ${kirp(d.isteyen_ad, 120) || 'personel'}.`,
+          'Yayına almadan önce metinleri, koordinatı ve rivayetlerin kaynaklarını kontrol edin; sonra "Göster" ile yayınlayın.',
+          s.personel_notu ? `\nKontrol edilecekler:\n${kirp(s.personel_notu, 1500)}` : '',
+          gorsel ? `\nGörsel kaynağı: ${gorsel.kaynak}` : '\nGörsel bulunamadı; elle yükleyin.',
+          adresler.length ? `\nAraştırmada kullanılan adresler:\n${adresler.slice(0, 20).join('\n')}` : '',
+        ].join('\n').slice(0, 4000);
+        await istek(`/v1/admin/rehber-notlari/${encodeURIComponent(id)}`, { yontem: 'PUT', govde: { not } });
+        await istek(`/v1/admin/rehber-ai-istekleri/${encodeURIComponent(d.id)}`, { yontem: 'PATCH', govde: { durum: 'tamam', mekan_id: id, hata: '', gorsel: !!gorsel } });
+        console.log(`Tamam: ${id}${gorsel ? ' (görselli)' : ''}`);
+      } catch (e) {
+        console.error(`Hata (${d.id}): ${e.message}`);
+        await istek(`/v1/admin/rehber-ai-istekleri/${encodeURIComponent(d.id)}`, { yontem: 'PATCH', govde: { durum: 'hata', hata: kirp(e.message, 300) } }).catch(() => {});
+      }
+    }
+  } finally {
+    await cikis();
+  }
+}
+
 async function dene(ad) {
   const { metin, adresler } = await arastir(ad, '');
   console.log(metin, '\n\nKaynaklar:', adresler);
@@ -317,7 +423,7 @@ async function dene(ad) {
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())) {
   const i = process.argv.indexOf('--dene');
-  (i > 0 ? dene(process.argv[i + 1] || 'Cebel-i Nur') : isle()).catch((e) => {
+  (i > 0 ? dene(process.argv[i + 1] || 'Cebel-i Nur') : API_MODU ? isleApi() : isle()).catch((e) => {
     if (e instanceof Anthropic.AuthenticationError) console.error('Anthropic anahtarı geçersiz.');
     else if (e instanceof Anthropic.RateLimitError) console.error('Anthropic istek sınırı; sonraki çalışmada yeniden denenecek.');
     else if (e instanceof Anthropic.APIError) console.error(`Anthropic API hatası ${e.status}: ${e.message}`);

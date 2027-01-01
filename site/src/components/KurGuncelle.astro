@@ -2,14 +2,13 @@
 // EN/AR fiyatlarını sayfa açılınca güncel kurla yeniden yazar (data-tl + data-pb taşıyan öğeler).
 // Derleme anındaki kur zaten sayfada; bu yalnız arada geçen günlerin farkını kapatır.
 // İstek başarısızsa sayfadaki değer kalır. Kur oturum boyunca sessionStorage'da tutulur (çerez yok).
+// Paket fiyatları: ARKA_UC 'firebase' → Firestore paketler canlı dinleme; 'api' → GET /v1/public/paketler (bir kez).
 ---
 
 <script>
-  import { initializeApp } from 'firebase/app';
-  import { collection, getFirestore, onSnapshot } from 'firebase/firestore';
   import { fiyatMetni, type PaketId } from '../lib/paket';
   import derlemeKuru from '../data/kur.json';
-  import { FIREBASE_WEB, KUR } from '../config';
+  import { API_MODU, API_URL, FIREBASE_WEB, KUR } from '../config';
   import { dovizMetni, cevir, type Kurlar, type ParaBirimi } from '../lib/fiyat';
 
   const ANAHTAR = 'umre-kur';
@@ -60,17 +59,35 @@
     }
   }
 
-  if (ogeler.length) {
+  function fiyatEkle(id: string, fiyat: unknown, para: unknown, demo: unknown) {
+    if (demo !== true && typeof fiyat === 'number' && Number.isFinite(fiyat)
+      && fiyat >= 0 && (para === 'TRY' || para === 'USD')) fiyatlar.set(id as PaketId, { tutar: fiyat, para });
+  }
+
+  async function paketleriDinle() {
+    if (API_MODU) {
+      const r = await fetch(`${API_URL}/v1/public/paketler`, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) });
+      if (!r.ok) return;
+      const { items } = (await r.json()) as { items?: { id: string; fiyat: unknown; para: unknown }[] };
+      fiyatlar.clear();
+      for (const p of items ?? []) fiyatEkle(p.id, p.fiyat, p.para, false);
+      guncelle();
+      return;
+    }
+    const [{ initializeApp }, { collection, getFirestore, onSnapshot }] = await Promise.all([import('firebase/app'), import('firebase/firestore')]);
     const app = initializeApp(FIREBASE_WEB, 'site-paket-fiyatlari');
     onSnapshot(collection(getFirestore(app), 'paketler'), (sonuc) => {
       fiyatlar.clear();
       for (const belge of sonuc.docs) {
         const { fiyat, para, demo_seed } = belge.data();
-        if (demo_seed !== true && typeof fiyat === 'number' && Number.isFinite(fiyat)
-          && fiyat >= 0 && (para === 'TRY' || para === 'USD')) fiyatlar.set(belge.id as PaketId, { tutar: fiyat, para });
+        fiyatEkle(belge.id, fiyat, para, demo_seed);
       }
       guncelle();
     }, () => { /* Derlemede gelen fiyatlar gösterilir. */ });
+  }
+
+  if (ogeler.length) {
+    void paketleriDinle().catch(() => { /* Derlemede gelen fiyatlar gösterilir. */ });
     if (dil !== 'tr' && KUR.canliUrl) void kurlariAl().then((canli) => {
       if (canli) { kurlar = canli; guncelle(); }
     });

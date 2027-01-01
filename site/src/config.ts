@@ -14,10 +14,22 @@ export const SITE_URL = `https://www.${ALAN}`;
 export const API_URL = `https://api.${ALAN}`;
 
 /**
- * Aile Takibi veri kaynağı. 'firebase' (ara mod): tarayıcı konumu doğrudan Realtime Database'den okur (PHP yok).
+ * ARKA UÇ BAYRAĞI (tek yer): sitenin ve panellerin (yönetim, acente, esnaf) veri kaynağı.
+ * 'firebase' (varsayılan, kesmeye kadar canlı): Firebase Auth + Firestore + RTDB.
+ * 'api': kendi sunucumuz (API_URL = https://api.ALAN, PHP + PostgreSQL; sözleşme uygulama deposu
+ * server/umre-api/API_SOZLESME.md). Kesme günü yalnız bu satır 'api' yapılıp site yeniden derlenir.
+ * Kapsam ve açık işler: docs/gecis/WEB_DIGER_KAPSAM.md
+ */
+export const ARKA_UC = 'firebase' as 'firebase' | 'api';
+/** Yönetim paneli için takma ad (aynı bayrak; ayrı değer verilmez). */
+export const PANEL_ARKA_UC = ARKA_UC;
+export const API_MODU = ARKA_UC === 'api';
+
+/**
+ * Aile Takibi veri kaynağı: ARKA_UC'yi izler. 'firebase': tarayıcı konumu doğrudan Realtime Database'den okur.
  * 'api': PHP servisi (API_URL/v1/track). Sözleşme: uygulama deposu docs/plan/AILE_TAKIBI_SOZLESME.md
  */
-export const TAKIP_KAYNAK: 'firebase' | 'api' = 'firebase';
+export const TAKIP_KAYNAK: 'firebase' | 'api' = ARKA_UC;
 export const RTDB_URL = 'https://umrerehberim-cc99e-default-rtdb.firebaseio.com';
 
 export const SITE_ADI = 'RIHVEN';

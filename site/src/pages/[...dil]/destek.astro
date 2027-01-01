@@ -231,10 +231,9 @@ const ikonKutu = 'flex h-[60px] w-[60px] shrink-0 items-center justify-center ro
 <script>
   // İletişim bilgileri derlemede sayfaya yazılır; burada platform_settings/app (herkese açık okuma)
   // canlı okunup güncellenir: panelde kaydedilen değişiklik "Siteyi yayınla" beklemeden görünür.
-  import { FIREBASE_PROJE } from '../../config';
+  // Kaynak ARKA_UC'ye göre Firestore ya da API (lib/app-ayar.ts).
+  import { appAyarOku, ayarMetni } from '../../lib/app-ayar';
   import { telHref, waHref } from '../../lib/destek';
-
-  const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJE}/databases/(default)/documents/platform_settings/app?mask.fieldPaths=support_phone_1&mask.fieldPaths=support_phone_2&mask.fieldPaths=support_whatsapp&mask.fieldPaths=support_email_1&mask.fieldPaths=support_email_2`;
 
   function liste(kap: HTMLElement | null, degerler: string[], href: (v: string) => string, sinif: string) {
     if (!kap) return;
@@ -257,12 +256,10 @@ const ikonKutu = 'flex h-[60px] w-[60px] shrink-0 items-center justify-center ro
     );
   }
 
-  fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout(6000) })
-    .then((r) => (r.ok ? r.json() : Promise.reject()))
-    .then((b: { fields?: Record<string, { stringValue?: string }> }) => {
-      const f = b.fields ?? {};
+  appAyarOku(['support_phone_1', 'support_phone_2', 'support_whatsapp', 'support_email_1', 'support_email_2'])
+    .then((f) => {
       // Alan belgede yoksa derlemedeki değer kalsın
-      const al = (k: string) => (f[k] && 'stringValue' in f[k] ? (f[k].stringValue ?? '').trim() : undefined);
+      const al = (k: string) => ayarMetni(f, k);
       const t = [al('support_phone_1'), al('support_phone_2')];
       const e = [al('support_email_1'), al('support_email_2')];
       if (t.some((x) => x !== undefined))
