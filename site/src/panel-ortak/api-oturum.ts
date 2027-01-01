@@ -25,7 +25,7 @@ export class ApiHatasi extends Error {
 
 /** GET /v1/me yanıtı (yalnız panelin kullandığı alanlar). */
 export type ApiBen = {
-  user: { id: string; login_id: string | null; user_type: string; account_kind: string; agency_id: string | null; shop_id: string | null; user_name: string | null };
+  user: { id: string; login_id: string | null; user_type: string; account_kind: string; agency_id: string | null; shop_id: string | null; user_name: string | null; disabled?: boolean };
   role: string;
   amr: string;
   is_root: boolean;
@@ -118,21 +118,31 @@ export class ApiOturum {
     }
   }
 
-  /** Kullanıcı ID (7 hane) ya da T.C. + şifre. Başarılıysa /v1/me yanıtı. */
-  async giris(loginId: string, sifre: string): Promise<ApiBen> {
-    const r = await this.ham('/v1/auth/login', {
+  /** Giriş uçları ortak: jeton çifti + me (yoksa /v1/me). `hataliMetin`: kimlik bilgisi yanlışsa gösterilecek tek mesaj. */
+  private async girisYap(uc: string, govde: Record<string, unknown>, hataliMetin: string): Promise<ApiBen> {
+    const r = await this.ham(uc, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ login_id: loginId.trim(), secret: sifre, device: { id: cihazKimligi(), platform: 'web' } }),
+      body: JSON.stringify({ ...govde, device: { id: cihazKimligi(), platform: 'web' } }),
     });
     if (!r.ok) {
       const h = await yanitHatasi(r);
-      if (h.kod === 'invalid_credentials' || h.kod === 'invalid_request') throw new ApiHatasi('Kullanıcı ID veya şifre hatalı ya da çok fazla deneme yapıldı; biraz sonra tekrar deneyin.', h.durum, h.kod);
+      if (h.kod === 'invalid_credentials' || h.kod === 'invalid_request') throw new ApiHatasi(hataliMetin, h.durum, h.kod);
       throw h;
     }
     const j = (await r.json()) as Jeton & { me?: ApiBen };
     this.jetonAl(j);
     return j.me ?? (await this.istek<ApiBen>('/v1/me'));
+  }
+
+  /** Kullanıcı ID (7 hane) ya da T.C. + şifre. Başarılıysa /v1/me yanıtı. */
+  giris(loginId: string, sifre: string): Promise<ApiBen> {
+    return this.girisYap('/v1/auth/login', { login_id: loginId.trim(), secret: sifre }, 'Kullanıcı ID veya şifre hatalı ya da çok fazla deneme yapıldı; biraz sonra tekrar deneyin.');
+  }
+
+  /** Esnaf girişi: dükkan kodu + 6 haneli PIN (POST /v1/auth/merchant; istek U1, sunucuda henüz yoksa 404 döner). */
+  esnafGiris(kod: string, pin: string): Promise<ApiBen> {
+    return this.girisYap('/v1/auth/merchant', { merchant_code: kod.trim().toUpperCase(), pin: pin.trim() }, 'Esnaf kodu ya da PIN hatalı.');
   }
 
   /** Tek uçuşlu yenileme. Yenileme jetonu geçersizse oturum düşer. */
