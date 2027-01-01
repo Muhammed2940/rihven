@@ -15,7 +15,7 @@ export class ApiGirisReddi extends Error {
 }
 
 /** /v1/me → OturumKisi; panele giremiyorsa ApiGirisReddi. esnafKodu: esnaf girişinde yazılan kod (me'de olmayabilir). */
-export function apiKisiCoz(me: ApiBen & { user: { disabled?: boolean } }, panel: PanelTuru, beklenen?: BeklenenAcente, esnafKodu = ''): OturumKisi {
+export function apiKisiCoz(me: ApiBen, panel: PanelTuru, beklenen?: BeklenenAcente, esnafKodu = ''): OturumKisi {
   if (me.amr === 'google' || me.amr === 'apple') throw new ApiGirisReddi({ mesaj: 'Google/Apple hesabıyla panele girilemez.' });
   const u = me.user;
   const rol = str(me.role);
@@ -89,8 +89,6 @@ export class ApiPanelOturumu {
 
   /** Esnaf: kod + PIN (POST /v1/auth/merchant; api-oturum.ts esnafGiris). */
   async esnafGirisYap(kod: string, pin: string) {
-    const o = this.api as ApiOturum & { esnafGiris?: (k: string, p: string) => Promise<ApiBen> };
-    if (typeof o.esnafGiris !== 'function') throw new Error('Esnaf girişi sunucuda henüz açılmadı.');
     try {
       this.esnafKodu = kod.trim().toUpperCase();
       try {
@@ -98,7 +96,7 @@ export class ApiPanelOturumu {
       } catch {
         /* yok */
       }
-      await this.kabul(await o.esnafGiris(this.esnafKodu, pin.trim()));
+      await this.kabul(await this.api.esnafGiris(this.esnafKodu, pin.trim()));
     } catch (e) {
       throw girisHatasi(e, 'Esnaf kodu ya da PIN hatalı.');
     }
@@ -121,6 +119,8 @@ function girisHatasi(e: unknown, yanlis: string): Error {
     if (e.kod === 'rate_limited' || e.durum === 429) return new Error('Çok fazla deneme yapıldı; biraz sonra tekrar deneyin.');
     if (e.kod === 'network') return new Error(e.message);
     if (e.durum >= 500 || e.kod === 'forbidden_origin') return new Error(e.message);
+    // Uç henüz yok (ör. /v1/auth/merchant yayında değil).
+    if (e.durum === 404) return new Error('Bu giriş türü sunucuda henüz açılmadı.');
     return new Error(yanlis);
   }
   return e instanceof Error ? e : new Error(yanlis);
