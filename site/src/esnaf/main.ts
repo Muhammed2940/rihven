@@ -1,12 +1,16 @@
 // Esnaf paneli (/esnaf-paneli/): anlaşmalı dükkân hesabı kendi dükkânını izler. Kabuk ortak (panel-ortak/kabuk.ts).
 // Giriş uygulamadaki gibi esnaf kodu + PIN (panel-ortak/oturum.ts esnafGirisYap). Ekranlar: ekranlar.ts.
+import { API_MODU } from '../config';
 import { kabukKur, panelBaslat, type Bolum } from '../panel-ortak/kabuk';
-import { ESNAF_KOD_DESENI, panelAdresi, type OturumKisi } from '../panel-ortak/oturum';
+import { panelAdresi } from '../panel-ortak/panel-yollari';
+import type { OturumKisi } from '../panel-ortak/oturum';
 import { anasayfa, Depo, degerlendirmeler, dukkan, islemler, type Baglam, type BolumId } from './ekranlar';
 import { yeniIslem } from './yeni-islem';
 import type { EsnafVeri } from './veri';
 
 const ALT_YAZI = 'Esnaf paneli';
+/** oturum.ts ESNAF_KOD_DESENI ile aynı (buradan içe aktarılmaz: API modunda Firebase yüklenmesin). */
+const ESNAF_KOD_DESENI = /^[A-Z2-9]{6}$/;
 const kok = document.getElementById('esnaf')!;
 
 const BOLUMLER: Bolum<BolumId, Baglam>[] = [
@@ -21,6 +25,11 @@ async function veriKatmani(): Promise<EsnafVeri> {
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('demo')) {
     const { DemoEsnafVeri } = await import('./demo-veri');
     return new DemoEsnafVeri();
+  }
+  // Arka uç bayrağı (config.ts ARKA_UC): API modunda Firebase paketi hiç yüklenmez.
+  if (API_MODU) {
+    const { ApiEsnafVeri } = await import('./api-veri');
+    return new ApiEsnafVeri();
   }
   const { FirebaseEsnafVeri } = await import('./veri');
   return new FirebaseEsnafVeri();

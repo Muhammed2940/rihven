@@ -1,7 +1,9 @@
 // Acente paneli (/acente-paneli/): acente admini kendi acentesini yönetir. Kabuk ortak (panel-ortak/kabuk.ts).
 // Rehber ve esnaf ekranları mobil uygulamada. Plan ve teslim sırası: docs/PANEL_PLAN.md
+import { API_MODU } from '../config';
 import { kabukKur, panelBaslat, type Bolum, type OrtakMarka } from '../panel-ortak/kabuk';
-import { panelAdresi, type OturumKisi } from '../panel-ortak/oturum';
+import { panelAdresi } from '../panel-ortak/panel-yollari';
+import type { OturumKisi } from '../panel-ortak/oturum';
 import type { AcenteVeri } from './veri';
 import { genel, katilim, type BolumId } from './genel';
 import { konumlar } from './konumlar';
@@ -60,8 +62,14 @@ async function veriKatmani(): Promise<AcenteVeri> {
     const { DemoAcenteVeri } = await import('./demo-veri');
     return new DemoAcenteVeri();
   }
+  const beklenen = sayfaMarkasi ? { id: sayfaMarkasi.id, ad: sayfaMarkasi.ad } : undefined;
+  // Arka uç bayrağı (config.ts ARKA_UC): API modunda Firebase paketi hiç yüklenmez.
+  if (API_MODU) {
+    const { ApiAcenteVeri } = await import('./api-veri');
+    return new ApiAcenteVeri(beklenen);
+  }
   const { FirebaseAcenteVeri } = await import('./veri');
-  return new FirebaseAcenteVeri(sayfaMarkasi ? { id: sayfaMarkasi.id, ad: sayfaMarkasi.ad } : undefined);
+  return new FirebaseAcenteVeri(beklenen);
 }
 
 void panelBaslat<AcenteVeri, OturumKisi>({
