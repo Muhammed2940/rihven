@@ -1,27 +1,13 @@
-import { ucretOku, type AcenteUcreti } from '../lib/acente-ucret';
+import { ucretOku } from '../lib/acente-ucret';
 import {
   addDoc, collection, deleteDoc, doc, getCountFromServer, onSnapshot, query, runTransaction,
   serverTimestamp, setDoc, where, type DocumentData, type Firestore,
 } from 'firebase/firestore';
 import type { Kullanici } from './tipler';
 
-export type HareketTuru = 'gelir' | 'gider' | 'borc' | 'acente_borcu' | 'acente_tahsilati';
-export type GiderTuru = 'diger' | 'vergi' | 'calisan';
-export type Sozlesme = AcenteUcreti;
-export type HareketGirdisi = {
-  tur: HareketTuru;
-  kategori: GiderTuru;
-  acenteId: string;
-  aciklama: string;
-  tutar: number;
-  tarih: string;
-};
-export type Hareket = HareketGirdisi & {
-  id: string;
-  odenen: number;
-  ekleyenAd: string;
-  guncelleyenAd: string;
-};
+import type { Hareket, HareketGirdisi, Sozlesme } from './muhasebe-tipler';
+
+export type { GiderTuru, Hareket, HareketGirdisi, HareketTuru, Sozlesme } from './muhasebe-tipler';
 
 function hareketOku(id: string, veri: DocumentData): Hareket {
   return {

@@ -197,13 +197,21 @@ export const yayinBekliyor = (y: YayinDurumu | null | undefined) => {
 /** Otomatik yayın aralığı (main dalı site-zamanli.yml). */
 export const YAYIN_ARALIK_DK = 10;
 
-/** Panelin canlı Firebase veri arayüzü. */
+/** Sınıfın yalnız açık üyeleri (özel alanlar olmadan): API katmanı aynı yüzü başka sınıfla uygular. */
+export type Acik<T> = { [K in keyof T]: T[K] };
+
+/**
+ * Panelin canlı veri arayüzü. İki uygulaması var: FirebaseVeri (firebase.ts, kesmeye kadar canlı) ve ApiVeri
+ * (api-veri.ts, kendi sunucumuz). Seçim: config.ts PANEL_ARKA_UC. Tipler yalnız `import type` (Firebase yüklenmez).
+ */
 export interface Veri {
-  muhasebe: import('./muhasebe-verisi').MuhasebeVerisi;
-  uygulama: import('./uygulama-verisi').UygulamaVerisi;
-  saha: import('./saha-verisi').SahaVerisi;
-  rehber: import('./rehber-verisi').RehberVerisi;
-  bildirim: import('./bildirim-verisi').BildirimVerisi;
+  muhasebe: Acik<import('./muhasebe-verisi').MuhasebeVerisi>;
+  uygulama: Acik<import('./uygulama-verisi').UygulamaVerisi>;
+  saha: Acik<import('./saha-verisi').SahaVerisi>;
+  rehber: Acik<import('./rehber-verisi').RehberVerisi>;
+  bildirim: Acik<import('./bildirim-verisi').BildirimVerisi>;
+  /** true: e-postayı sunucu gönderir (kuyruk, SMTP); EmailJS bağlantısı kullanılmaz. */
+  readonly sunucuPostasi?: boolean;
   oturum(cb: (k: Kullanici | null, hata?: import('../panel-ortak/oturum').GirisHatasi) => void): void;
   girisYap(loginId: string, sifre: string): Promise<void>;
   cikis(): Promise<void>;
@@ -214,7 +222,7 @@ export interface Veri {
   notEkle(leadId: string, metin: string): Promise<void>;
   leadSil(id: string): Promise<void>;
   leadDosyasi(lead: Lead): Promise<void>;
-  /** PHP API (api.rihven.com) çağrıları için oturum jetonu (gelen kutusu). */
+  /** PHP API (api.rihven.com) çağrıları için oturum jetonu (gelen kutusu). API modunda kendi JWT'miz. */
   apiJetonu(): Promise<string>;
 
   epostaKuyruga(e: EpostaTaslak[]): Promise<number>;

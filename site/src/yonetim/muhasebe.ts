@@ -1,5 +1,5 @@
 import type { Baglam } from './baglam';
-import type { GiderTuru, Hareket, HareketTuru, Sozlesme } from './muhasebe-verisi';
+import type { GiderTuru, Hareket, HareketTuru, Sozlesme } from './muhasebe-tipler';
 import { alan, bildir, doldur, dugme, el, hataGoster, kart, onayla, para as tlYaz, pencere } from '../panel-ortak/ui';
 import type { HakEdis, SatinAlma } from './tipler';
 import { paketFiyatlari } from './bolumler';

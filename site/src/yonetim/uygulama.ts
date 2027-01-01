@@ -2,9 +2,9 @@ import { acenteMuhasebesi } from './muhasebe';
 import type { Baglam } from './baglam';
 import { slugHatasi, slugOner } from '../lib/acente-giris';
 import { alan, bildir, doldur, dugme, el, hataGoster, ikon, kopyaSatiri, kopyala, logoKucult, logoSrc, onayla, pencere } from '../panel-ortak/ui';
-import { API_HAZIR } from '../config';
+import { SUNUCU_UCLARI } from './arka-uc';
 import { gonderKutusu } from '../panel-ortak/gonder';
-import type { Acente, AtanabilirPaket, Kisi, PaketHakki } from './uygulama-verisi';
+import type { Acente, AtanabilirPaket, Kisi, PaketHakki } from './uygulama-tipler';
 
 const rozet = (metin: string, tur: string) => el('span', { class: `yn-rozet ${tur}` }, metin);
 const bos = (mesaj: string) => el('p', { class: 'yn-bos', role: 'status' }, mesaj);
@@ -207,10 +207,10 @@ async function yetkiliKaldir(b: Baglam, a: Acente, k: Kisi) {
 }
 
 async function girisYenile(b: Baglam, a: Acente, k: Kisi) {
-  const metin = API_HAZIR
+  const metin = SUNUCU_UCLARI
     ? `${k.ad} için yeni şifre üretilecek. Kullanıcı ID (${k.loginId}) aynı kalır; eski şifre ve açık oturumlar geçersiz olur.`
     : `${k.ad} için yeni Kullanıcı ID ve şifre üretilecek; eski ID (${k.loginId || '—'}) ile giriş kapanır. (Sunucu hizmeti kurulunca bu işlem ID'yi koruyarak yalnız şifreyi yeniler.)`;
-  if (!(await onayla(metin, API_HAZIR ? 'Şifreyi sıfırla' : 'Giriş bilgilerini yenile', true))) return;
+  if (!(await onayla(metin, SUNUCU_UCLARI ? 'Şifreyi sıfırla' : 'Giriş bilgilerini yenile', true))) return;
   try {
     const r = await b.veri.uygulama.girisBilgisiYenile(k);
     girisBilgileriPenceresi(a, k.ad, r.loginId, r.sifre, {
@@ -366,7 +366,7 @@ function acenteDetayi(b: Baglam, a: Acente) {
         k.loginId ? el('button', { type: 'button', class: 'yn-ikon-dugme yn-kucuk', title: 'ID kopyala', 'aria-label': `${k.ad} ID kopyala`, onclick: () => kopyala(k.loginId, 'Kullanıcı ID kopyalandı') }, ikon('kopya', 16)) : null,
         yonetebilir && kisiYonetilebilir(b, k) ? el('div', { class: 'yn-yetkili-islem' },
           dugme('Giriş bilgisi gönder', () => girisGonder(b, a, k), 'sade', 'mesaj'),
-          dugme(API_HAZIR ? 'Şifre sıfırla' : 'Yeni şifre ver', () => girisYenile(b, a, k), 'sade', 'anahtar'),
+          dugme(SUNUCU_UCLARI ? 'Şifre sıfırla' : 'Yeni şifre ver', () => girisYenile(b, a, k), 'sade', 'anahtar'),
           dugme('Yetkiyi kaldır', () => yetkiliKaldir(b, a, k), 'tehlike', 'silme')) : null)))
       : el('p', { class: 'yn-alt-metin' }, 'Henüz yetkili hesabı yok. Acentenin panele girebilmesi için bir yetkili hesabı oluşturun.'),
       yetkili.length ? el('p', { class: 'yn-ipucu' }, 'Hesap açılırken üretilen ilk şifre saklanır; "Giriş bilgisi gönder" ile WhatsApp, SMS ya da e-postayla yeniden gönderebilirsiniz. Şifresini unutan yetkiliye "Yeni şifre ver" ile yeni giriş bilgisi üretin.') : null);

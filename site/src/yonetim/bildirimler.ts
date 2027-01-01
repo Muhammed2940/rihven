@@ -3,8 +3,8 @@
 // "Tüm uygulamalar" yalnız süper admin (kural genel_bildirimler create: isSuper()).
 import { bildir, csvIndir, doldur, dugme, el, hataGoster, ikon, kart, onayla, onceYaz, rozet, sayiYaz, tarihKisa, tarihSaat } from '../panel-ortak/ui';
 import type { Baglam } from './baglam';
-import { BASLIK_SINIR, GENEL_TUR_AD, MESAJ_SINIR, type GecmisKaydi, type GenelTur, type Sefer } from './bildirim-verisi';
-import type { Acente } from './uygulama-verisi';
+import { BASLIK_SINIR, GENEL_TUR_AD, MESAJ_SINIR, type GecmisKaydi, type GenelTur, type Sefer } from './bildirim-tipler';
+import type { Acente } from './uygulama-tipler';
 
 const LOGO = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}img/rihven-simge.png`;
 type Hedef = 'genel' | 'acente' | 'grup';

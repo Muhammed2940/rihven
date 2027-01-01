@@ -7,11 +7,9 @@ import { forceWebSockets, getDatabase, onValue, ref } from 'firebase/database';
 import { collection, doc, onSnapshot, query, serverTimestamp, Timestamp, updateDoc, where, type Firestore } from 'firebase/firestore';
 import { RTDB_URL } from '../config';
 
-export type SahaSos = {
-  id: string; uid: string; acenteId: string; ad: string; telefon: string; seferAd: string; otelAd: string;
-  lat: number | null; lng: number | null; dogruluk: number | null; konumZaman: Date | null; zaman: Date | null; gordu: string;
-};
-export type SahaKonum = { lat: number; lng: number; zaman: Date; dogruluk: number | null };
+import type { SahaKonum, SahaSos } from './saha-tipler';
+
+export type { SahaKonum, SahaSos } from './saha-tipler';
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 const tarih = (v: unknown) => (v instanceof Timestamp ? v.toDate() : null);

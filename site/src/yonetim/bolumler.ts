@@ -1,6 +1,7 @@
 // Panelin diğer bölümleri. Her bölüm (kök, bağlam) alır, temizleme fonksiyonu döndürür.
 import paketlerJson from '../data/paketler.json';
-import { API_HAZIR, YAYIN_ELLE_URL } from '../config';
+import { YAYIN_ELLE_URL } from '../config';
+import { SUNUCU_UCLARI } from './arka-uc';
 import { BAKIM_HAZIR, BAKIM_SAYFALARI } from '../lib/bakim';
 import { fiyatMetni, PAKET_IDLER, PAKET_ONEK, PAKET_VARSAYILAN, type PaketId, type UcDil } from '../lib/paket';
 import type { Baglam, BolumId } from './baglam';
@@ -761,6 +762,11 @@ export function eposta(kok: HTMLElement, b: Baglam, git: Git) {
   };
 
   const servisCiz = () => {
+    // API modu: e-postayı sunucu gönderir (kuyruk + SMTP); EmailJS bağlantısı yok.
+    if (b.veri.sunucuPostasi) {
+      doldur(servisKutu, kart(null, el('div', { class: 'yn-alici' }, ikon('onay', 18), el('div', { style: { flex: '1' } }, el('strong', {}, 'E-postalar sunucudan gönderilir'), el('div', { class: 'yn-alt-metin' }, 'Kuyruğa alınan e-postaları sunucu birkaç dakika içinde gönderir; durum aşağıdaki geçmişte güncellenir.')))));
+      return;
+    }
     const bagli = epostaServisiHazir(servis);
     doldur(
       servisKutu,
@@ -1069,9 +1075,9 @@ export function yayin(kok: HTMLElement, b: Baglam) {
         ),
         kart(
           'Beklemeden yayınla',
-          API_HAZIR ? el('div', { class: 'yn-form' }, alan('Not', not)) : el('p', { class: 'yn-alt-metin' }, `Aşağıdaki düğme GitHub'ı açar (GitHub hesabınızla giriş yapmış olmalısınız). Açılan sayfada sağdaki "Run workflow" düğmesine, sonra yeşil "Run workflow"a basın. Site 1–3 dakikada güncellenir; bekleyen yapay zekâ istekleri de bu sırada işlenir.`),
+          SUNUCU_UCLARI ? el('div', { class: 'yn-form' }, alan('Not', not)) : el('p', { class: 'yn-alt-metin' }, `Aşağıdaki düğme GitHub'ı açar (GitHub hesabınızla giriş yapmış olmalısınız). Açılan sayfada sağdaki "Run workflow" düğmesine, sonra yeşil "Run workflow"a basın. Site 1–3 dakikada güncellenir; bekleyen yapay zekâ istekleri de bu sırada işlenir.`),
           el('div', { class: 'yn-kart-alt' },
-            API_HAZIR
+            SUNUCU_UCLARI
               ? dugme('Yayınla', async () => {
                   await b.veri.yayinIste(not.value.trim());
                   bildir('Derleme başlatıldı; site birkaç dakika içinde güncellenir.');

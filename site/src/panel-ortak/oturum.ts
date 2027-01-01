@@ -6,9 +6,12 @@ import { initializeApp, type FirebaseApp } from 'firebase/app';
 import { browserSessionPersistence, initializeAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, type Auth, type User } from 'firebase/auth';
 import { doc, getDoc, initializeFirestore, type Firestore } from 'firebase/firestore';
 import { FIREBASE_WEB } from '../config';
+import { KOK_ID, PANEL_AD, PANEL_ROLLERI, panelAdresi, type GirisHatasi, type PanelTuru } from './panel-yollari';
+
+// Firebase'siz parçalar panel-yollari.ts'de; eski içe aktarmalar bozulmasın diye buradan da verilir.
+export { KOK_ID, PANEL_AD, PANEL_ROLLERI, PANEL_YOLU, panelAdresi, panelRolHatasi, type GirisHatasi, type PanelTuru } from './panel-yollari';
 
 export const KOK_TC = '10000000146';
-export const KOK_ID = '1000146';
 const ALAN = 'umrerehberim.app';
 export const KOK_EPOSTA = `${KOK_TC}@${ALAN}`;
 
@@ -25,29 +28,10 @@ export const ESNAF_KOD_DESENI = /^[A-Z2-9]{6}$/;
 export const esnafEpostasi = (kod: string) => `esnaf_${kod.trim().toLowerCase()}@${ALAN}`;
 export const esnafSifresi = (pin: string) => `esnaf-${pin.trim()}`;
 
-export type PanelTuru = 'yonetim' | 'acente' | 'esnaf';
-/** Panel adresleri (site köküne göre). */
-export const PANEL_YOLU: Record<PanelTuru, string> = { yonetim: 'yonetim/', acente: 'acente-paneli/', esnaf: 'esnaf-paneli/' };
-export const PANEL_AD: Record<PanelTuru, string> = { yonetim: 'Yönetim paneli', acente: 'Acente paneli', esnaf: 'Esnaf paneli' };
-/** Hangi rol hangi panele girer. Rehberin ekranları mobil uygulamadadır. */
-export const PANEL_ROLLERI: Record<PanelTuru, string[]> = {
-  yonetim: ['super_admin', 'yonetici', 'destek', 'muhasebe'],
-  acente: ['acente_admin'],
-  esnaf: ['esnaf'],
-};
-
-/** Giriş ekranında gösterilen hata; yanlış panele girildiyse doğru panelin bağlantısı. */
-export type GirisHatasi = { mesaj: string; bag?: { metin: string; href: string } };
-
 /** shopId: yalnız esnafta (users/{uid}.shop_id; kurallardaki myShop()). */
 export type OturumKisi = { uid: string; ad: string; rol: string; loginId: string; agencyId: string; shopId: string };
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
-
-export function panelAdresi(p: PanelTuru) {
-  // Paneller site kökünün bir alt klasöründe (/<base>/yonetim/, /<base>/acente-paneli/).
-  return new URL(`../${PANEL_YOLU[p]}`, document.baseURI).pathname;
-}
 
 export function firebaseKur(ad: PanelTuru): { app: FirebaseApp; auth: Auth; db: Firestore } {
   const app = initializeApp(FIREBASE_WEB, ad);

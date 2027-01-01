@@ -6,7 +6,7 @@ import 'leaflet/dist/leaflet.css';
 import { BOLGELER, MEKAN_ID, MEKAN_TURLERI, type L10n, type MekanVerisi } from '../lib/rehber-panel';
 import { alan, bildir, bos, doldur, dugme, el, hataGoster, hataKutu, ikon, onayla, onceYaz, pencere, rozet, yukleniyor } from '../panel-ortak/ui';
 import type { Baglam } from './baglam';
-import { gorselHazirla, type AiIstek, type PanelKayit } from './rehber-verisi';
+import { gorselHazirla, type AiIstek, type PanelKayit } from './rehber-tipler';
 
 type Temel = MekanVerisi & { id: string };
 type Dil = 'tr' | 'en' | 'ar';

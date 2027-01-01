@@ -1,4 +1,4 @@
-// Yönetim paneli: Firebase Auth + Firestore. Kabuk ortak (panel-ortak/kabuk.ts).
+// Yönetim paneli: veri katmanı Firebase (firebase.ts) ya da kendi sunucumuz (api-veri.ts); seçim arka-uc.ts. Kabuk ortak (panel-ortak/kabuk.ts).
 // Yönlendirme: #/<bölüm>[/<ek>]  ör. #/basvurular/acente
 import { Baglam, YETKI, type BolumId } from './baglam';
 import { muhasebe } from './muhasebe';
@@ -13,9 +13,10 @@ import { rehber } from './rehber';
 import { bildirimler } from './bildirimler';
 import { ROL_AD, yayinBekliyor, type Kullanici, type Veri } from './tipler';
 import { komutAc } from './komut';
+import { YONETIM_API } from './arka-uc';
 import { kabukKur, panelBaslat, type Bolum } from '../panel-ortak/kabuk';
 import { bildir, doldur, el, hataGoster, onceYaz } from '../panel-ortak/ui';
-import { panelAdresi } from '../panel-ortak/oturum';
+import { panelAdresi } from '../panel-ortak/panel-yollari';
 
 const BOLUMLER: Bolum<BolumId, Baglam>[] = [
   { id: 'genel', ad: 'Genel bakış', ikon: 'pano', grup: '', ciz: genel },
@@ -45,6 +46,11 @@ async function veriKatmani(): Promise<Veri> {
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('demo')) {
     const { DemoVeri } = await import('./demo-veri');
     return new DemoVeri() as unknown as Veri;
+  }
+  // Arka uç seçimi (config.ts PANEL_ARKA_UC): 'api' modunda Firebase paketi hiç yüklenmez.
+  if (YONETIM_API) {
+    const { ApiVeri } = await import('./api-veri');
+    return new ApiVeri();
   }
   const { FirebaseVeri } = await import('./firebase');
   return new FirebaseVeri();

@@ -5,8 +5,8 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { bildir, doldur, dugme, el, hataGoster, ikon, onayla, onceYaz } from '../panel-ortak/ui';
 import type { Baglam } from './baglam';
-import type { SahaKonum, SahaSos } from './saha-verisi';
-import type { Acente, Kisi } from './uygulama-verisi';
+import type { SahaKonum, SahaSos } from './saha-tipler';
+import type { Acente, Kisi } from './uygulama-tipler';
 
 const KAABE: [number, number] = [21.4225, 39.8262];
 const TAZE_MS = 15 * 60 * 1000;

@@ -1,5 +1,5 @@
 // Panelin ortak durumu: veri katmanı, oturumdaki kişi, canlı başvuru listesi, yetki tablosu.
-import type { SahaSos } from './saha-verisi';
+import type { SahaSos } from './saha-tipler';
 import type { Kullanici, Lead, Rol, Veri } from './tipler';
 
 export type BolumId = 'genel' | 'acenteler' | 'kisiler' | 'saha' | 'mobilveriler' | 'muhasebe' | 'basvurular' | 'destek' | 'silme' | 'paketler' | 'gelir' | 'icerik' | 'rehber' | 'iletisim' | 'eposta' | 'gelenkutusu' | 'bildirimler' | 'yayin';

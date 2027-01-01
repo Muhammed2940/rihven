@@ -116,7 +116,7 @@ function epostaPenceresiAc(b: Baglam, leads: Lead[], alicilar: Lead[], bagli: bo
       durum.textContent = bagli ? `Gönderiliyor… 0/${n}` : 'Kuyruğa alınıyor…';
       const r = await b.veri.epostaGonder(alicilar.map(kisisel), (i, t) => (durum.textContent = `Gönderiliyor… ${i}/${t}`));
       if (r.kuyrukta && r.ilkHata) bildir(`${r.gonderildi} gönderildi, ${r.kuyrukta} kuyrukta kaldı${r.hata ? `, ${r.hata} gönderilemedi` : ''}. ${r.ilkHata}`, 'hata');
-      else if (r.kuyrukta) bildir(`${r.kuyrukta} e-posta kuyruğa alındı. Servis bağlanınca gönderilir.`, 'bilgi');
+      else if (r.kuyrukta) bildir(b.veri.sunucuPostasi ? `${r.kuyrukta} e-posta kuyruğa alındı; sunucu birkaç dakika içinde gönderir.` : `${r.kuyrukta} e-posta kuyruğa alındı. Servis bağlanınca gönderilir.`, 'bilgi');
       else if (!r.hata) bildir(n === 1 ? `E-posta gönderildi: ${ornek.eposta}` : `${r.gonderildi} e-posta gönderildi.`);
       else bildir(`${r.gonderildi} gönderildi, ${r.hata} gönderilemedi. ${r.ilkHata} (E-posta > Geçmiş'ten yeniden deneyebilirsiniz.)`, 'hata');
       bitince?.();
